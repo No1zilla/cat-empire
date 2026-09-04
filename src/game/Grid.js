@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
-import { CONFIG, SLOT_COUNT } from '../config.js';
-import { creamCard, matSlot } from '../utils/PaintedUI.js';
+import { CONFIG } from '../config.js';
+import { woodPanel, grassPatch } from '../utils/PaintedUI.js';
 import { Cat } from './Cat.js';
 
 // Класс игрового поля 5x5 (TASK-016: getActiveCatsCount)
@@ -8,13 +8,13 @@ export class Grid extends Container {
   constructor(app) {
     super();
     this.app = app;
-    this.slots = new Array(SLOT_COUNT).fill(null); // null = пусто, Cat = объект котика
+    this.slots = new Array(25).fill(null); // null = пусто, Cat = объект котика
 
     this._drawBackground();
     this._drawCells();
   }
 
-  // TASK-016: Метод получения количества активных котиков на сетке
+  // TASK-016: Метод получения количества активных котиков на сетке (0..25)
   getActiveCatsCount() {
     return this.slots.filter((cat) => cat !== null).length;
   }
@@ -37,25 +37,24 @@ export class Grid extends Container {
     // была плашка со скруглением, то есть форма, неотличимая от любой другой.
     // Рама выступает за сетку на 10px со всех сторон: только так дерево читается
     // как ящик, а не как перемычки между клетками.
-    // TASK-123: лоток кремовый с кантом. Деревянный терялся на деревянном полу,
-    // а кремовое пятно, наоборот, отделяет игру от комнаты.
     const frame = 10;
-    const tray = creamCard(gridWidth + frame * 2, gridHeight + frame * 2, { radius: 22, borderWidth: 4 });
+    const tray = woodPanel(gridWidth + frame * 2, gridHeight + frame * 2, { radius: 18, color: 0xc98f4e });
     tray.position.set(-frame, -frame);
     this.addChild(tray);
   }
 
-  // Отрисовка ячеек поля
+  // Отрисовка 25 ячеек 5х5 с эффектом углубления и радиусом 16px
   _drawCells() {
-    for (let i = 0; i < SLOT_COUNT; i++) {
-      const col = i % CONFIG.GRID_SIZE;
-      const row = Math.floor(i / CONFIG.GRID_SIZE);
+    for (let i = 0; i < 25; i++) {
+      const col = i % 5;
+      const row = Math.floor(i / 5);
 
       const x = CONFIG.GRID_PADDING + col * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING);
       const y = CONFIG.GRID_PADDING + row * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING);
 
-      const cell = matSlot(CONFIG.CELL_SIZE, CONFIG.CELL_SIZE, {
-        color: CONFIG.COLORS.CELL_BG || 0xf3c9cf
+      const cell = grassPatch(CONFIG.CELL_SIZE, CONFIG.CELL_SIZE, {
+        radius: 14,
+        color: CONFIG.COLORS.CELL_BG || 0x7fc98a
       });
       cell.position.set(x, y);
       this.addChild(cell);
@@ -64,14 +63,14 @@ export class Grid extends Container {
 
   // Получить котика в указанном слоте
   getCatAtSlot(slotIndex) {
-    if (slotIndex < 0 || slotIndex >= SLOT_COUNT) return null;
+    if (slotIndex < 0 || slotIndex >= 25) return null;
     return this.slots[slotIndex] || null;
   }
 
   // Получить позицию для котика внутри слота
   getSlotPosition(slotIndex) {
-    const col = slotIndex % CONFIG.GRID_SIZE;
-    const row = Math.floor(slotIndex / CONFIG.GRID_SIZE);
+    const col = slotIndex % 5;
+    const row = Math.floor(slotIndex / 5);
 
     const cellX = CONFIG.GRID_PADDING + col * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING);
     const cellY = CONFIG.GRID_PADDING + row * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING);
@@ -87,8 +86,8 @@ export class Grid extends Container {
     const cat = this.getCatAtSlot(slotIndex);
     if (!cat) return false;
 
-    const col = slotIndex % CONFIG.GRID_SIZE;
-    const row = Math.floor(slotIndex / CONFIG.GRID_SIZE);
+    const col = slotIndex % 5;
+    const row = Math.floor(slotIndex / 5);
 
     const neighbors = [
       col > 0 ? this.getCatAtSlot(slotIndex - 1) : null, // Влево
@@ -102,7 +101,7 @@ export class Grid extends Container {
 
   // TASK-011: Управление умной подсветкой котиков
   updateBoardGlow(draggingCat = null) {
-    for (let i = 0; i < SLOT_COUNT; i++) {
+    for (let i = 0; i < 25; i++) {
       const cat = this.slots[i];
       if (!cat) continue;
 
@@ -135,7 +134,7 @@ export class Grid extends Container {
 
   // Добавить котика в слот
   addCat(cat, slotIndex) {
-    if (slotIndex < 0 || slotIndex >= SLOT_COUNT) return;
+    if (slotIndex < 0 || slotIndex >= 25) return;
 
     if (this.slots[slotIndex] && this.slots[slotIndex] !== cat) {
       this.removeCat(slotIndex);
@@ -172,7 +171,7 @@ export class Grid extends Container {
   // Экспорт состояния слотов
   exportState() {
     const state = [];
-    for (let i = 0; i < SLOT_COUNT; i++) {
+    for (let i = 0; i < 25; i++) {
       if (this.slots[i] !== null) {
         state.push({
           slotIndex: i,
@@ -185,7 +184,7 @@ export class Grid extends Container {
 
   // Импорт состояния
   importState(gridStateArr) {
-    for (let i = 0; i < SLOT_COUNT; i++) {
+    for (let i = 0; i < 25; i++) {
       this.removeCat(i);
     }
 
@@ -202,7 +201,7 @@ export class Grid extends Container {
 
     if (Array.isArray(items)) {
       items.forEach((item) => {
-        if (item && item.slotIndex >= 0 && item.slotIndex < SLOT_COUNT) {
+        if (item && item.slotIndex >= 0 && item.slotIndex < 25) {
           const cat = new Cat(item.catLevel || 1, item.slotIndex);
           this.addCat(cat, item.slotIndex);
         }
@@ -222,7 +221,7 @@ export class Grid extends Container {
     this._pairGlowContainer.removeChildren();
 
     const levelCounts = {};
-    for (let i = 0; i < SLOT_COUNT; i++) {
+    for (let i = 0; i < 25; i++) {
       const cat = this.slots[i];
       if (cat && cat.level < CONFIG.MAX_CAT_LEVEL) {
         levelCounts[cat.level] = (levelCounts[cat.level] || 0) + 1;
@@ -237,11 +236,11 @@ export class Grid extends Container {
 
     if (pairLevels.size === 0) return;
 
-    for (let i = 0; i < SLOT_COUNT; i++) {
+    for (let i = 0; i < 25; i++) {
       const cat = this.slots[i];
       if (cat && pairLevels.has(cat.level)) {
-        const col = i % CONFIG.GRID_SIZE;
-        const row = Math.floor(i / CONFIG.GRID_SIZE);
+        const col = i % 5;
+        const row = Math.floor(i / 5);
         const cellX = CONFIG.GRID_PADDING + col * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING);
         const cellY = CONFIG.GRID_PADDING + row * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING);
 
