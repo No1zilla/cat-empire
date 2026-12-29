@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru" data-table="emerald" data-back="classic">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06261f">
+  <title>Косынка: дуэль</title>
+</head>
+<body>
+  <section id="home" class="screen"></section>
+
+  <main id="table" hidden>
+    <header class="hud">
+      <button id="quit" class="round" aria-label="Назад"></button>
+      <div class="side">
+        <span class="ava" id="my-ava"></span>
+        <div><span class="name">Ты</span><div class="track"><i id="my-bar"></i></div></div>
+        <strong id="my-score">0</strong>
+      </div>
+      <div id="clock" class="timer">5:00</div>
+      <div class="side them" id="rival">
+        <span class="ava" id="rival-ava"></span>
+        <div><span class="name" id="rival-name"></span><div class="track"><i id="rival-bar"></i></div></div>
+        <strong id="rival-score">0</strong>
+      </div>
+    </header>
+    <div id="rival-piles" hidden></div>
+    <div id="foe" hidden>
+      <span class="face"></span>
+      <div class="talk">
+        <p role="status"></p>
+        <div class="windup"><i></i><span></span></div>
+        <button id="claim" class="big gold" type="button" hidden>Забрать победу</button>
+      </div>
+    </div>
+    <div class="stats" id="stats">
+      <span>Собрано<b id="stat-score">0</b></span>
+      <span>Время<b id="stat-time">0:00</b></span>
+      <span>Ходы<b id="stat-moves">0</b></span>
+    </div>
+    <p id="goal"></p>
+    <div id="coach" role="status" hidden><p></p><button class="ghost-btn" type="button">Дальше без подсказок</button></div>
+    <div id="board"></div>
+    <nav class="tools">
+      <button id="new"><span>Новая</span></button>
+      <button id="undo"><span>Отмена</span></button>
+      <button id="hint"><span>Подсказка</span><em></em></button>
+      <button id="freeze" class="ice"><span>Заморозка</span><em></em></button>
+      <button id="joker"><span>Джокер</span><em></em></button>
+      <button id="shuffle"><span>Тасовать</span><em></em></button>
+      <button id="auto" class="gold" hidden><span>Собрать всё</span></button>
+      <button id="give-up"><span>Сдаться</span></button>
+    </nav>
+  </main>
+
+  <section id="result" class="screen" hidden></section>
+
+  <dialog id="sheet"></dialog>
+  <div id="toast" role="status" popover="manual"></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

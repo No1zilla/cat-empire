@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<!-- Lays the title and real game cards over the painted art. Open through the dev server: /art/compose.html?icon or ?cover -->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { overflow: hidden; background: #000; }
+  main { position: relative; overflow: hidden; }
+  main > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .icon { width: 576px; height: 576px; }
+  .cover { width: 1120px; height: 630px; }
+  .card { position: absolute; height: auto; aspect-ratio: 100 / 145; filter: drop-shadow(0 6px 8px #0009); }
+  .card svg { width: 100%; height: 100%; display: block; }
+  h1, p { position: absolute; left: 0; width: 100%; text-align: center; white-space: nowrap; font-family: Georgia, serif; font-weight: 700; }
+  h1 { color: #ffd45c; -webkit-text-stroke: 10px #3d1c05; paint-order: stroke fill; text-shadow: 0 6px 0 #3d1c05, 0 10px 18px #000a; }
+  .icon h1 { bottom: 12px; font-size: 88px; }
+  .cover h1 { top: 4px; left: -36px; font-size: 80px; line-height: 1; }
+  .cover p { left: -36px; top: 88px; font-size: 30px; color: #fff; -webkit-text-stroke: 6px #3d1c05; paint-order: stroke fill; }
+</style>
+<main></main>
+<script type="module">
+  import { cardFace } from '/src/art.js';
+  const what = location.search.slice(1) === 'cover' ? 'cover' : 'icon';
+  const card = (rank, suit, style) => `<div class="card" style="${style}">${cardFace(rank, suit, (name) => `/courts/${name}.webp`)}</div>`;
+  const main = document.querySelector('main');
+  main.className = what;
+  main.innerHTML = what === 'icon'
+    ? `<img src="rivals/gen/icon-42.png" alt="">
+       ${card(11, 0, 'width:104px; left:172px; bottom:66px; rotate:-13deg')}
+       ${card(12, 3, 'width:104px; left:276px; bottom:72px; rotate:11deg')}
+       <h1>КОСЫНКА</h1>`
+    : `<img src="rivals/gen/cover-52.png" alt="">
+       <h1>КОСЫНКА</h1><p>пасьянс-поединок</p>`;
+</script>
+</html>
