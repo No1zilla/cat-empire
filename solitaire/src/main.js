@@ -36,8 +36,11 @@ let tourney = null;
 
 const board = new Board($('#board'), (move) => act(move));
 
+let backup = 0;
 function persist() {
   meta.save(localStorage, wallet);
+  clearTimeout(backup);
+  if (online) backup = setTimeout(() => api.save(wallet), 3000);
   document.documentElement.dataset.table = wallet.table;
   document.documentElement.dataset.back = wallet.back;
   for (const el of document.querySelectorAll('[data-coins]')) el.textContent = wallet.coins;
@@ -861,6 +864,9 @@ async function finishGhost(local, gaveUp) {
   const damage = verified?.damage ?? battle.dealt(g.mine, endAt);
   const bar = (name, value, cls) =>
     `<div class="score ${cls}"><span>${esc(name)}</span><div class="track"><i style="scale:${Math.min(1, value / battle.FIGHT_HP)} 1"></i></div><b>${value}</b></div>`;
+  // Both sides can show a full 40: then the seconds between the two last blows explain the result.
+  const [my, their] = [battle.knockout(g.mine), battle.knockout(g.list)];
+  const gap = Math.max(my, their) <= endAt && result !== 'draw' ? (Math.abs(my - their) / 1000).toFixed(1).replace('.', ',') : null;
   // Only a game that did enough can be fought by somebody else.
   const sendable = verified && damage >= battle.MIN_FIGHTER;
 
@@ -873,6 +879,7 @@ async function finishGhost(local, gaveUp) {
       <p class="muted">Нанесено урона</p>
       ${bar(me.name, damage, 'me')}
       ${bar(g.name, verified?.theirs ?? battle.dealt(g.list, endAt), 'them')}
+      ${gap ? `<p class="muted">${result === 'win' ? 'Твой последний удар был раньше' : 'Соперник добил раньше'} на ${gap} с</p>` : ''}
       ${tally([...receipt(result, coins), ...(clean ? [['Весь расклад', clean]] : [])])}
       ${verified?.rating !== undefined ? `<p class="muted">Рейтинг ${verified.rating}</p>` : ''}
     </div>
@@ -1099,8 +1106,15 @@ async function purchase(id) {
     return false;
   }
   if (!(await social.order(id))) return false;
-  await sync();
-  play('coin');
+  // VK tells the server about the payment on its own; the goods may land a moment later.
+  const had = () => JSON.stringify([wallet.grants, wallet.perks]);
+  const before = had();
+  for (let attempt = 0; attempt < 4 && had() === before; attempt++) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 1500));
+    await sync();
+  }
+  if (had() === before) toast('Оплата прошла. Покупка появится, как только ВК её подтвердит.');
+  else play('coin');
   return true;
 }
 
@@ -1788,12 +1802,15 @@ $('#quit').onclick = askGiveUp;
 $('#coach button').onclick = endCoach;
 
 async function sync() {
-  online = await api.hello(me.name, social.incoming().ref);
-  if (!online) return;
+  const profile = await api.hello(me.name, social.incoming().ref);
+  if (!profile) return;
+  online = profile;
+  if (meta.restore(wallet, online.save)) toast('Кошелёк восстановлен');
   if (meta.receive(wallet, online.grants)) play('coin');
   wallet.perks = online.perks ?? wallet.perks;
   persist();
-  if (online.grants.length) api.ack(online.grants.map((g) => g.id));
+  // Confirm the goods only once the server holds a wallet that has them.
+  if (online.grants.length && (await api.save(wallet))) api.ack(online.grants.map((g) => g.id));
   if (online.inbox.length && !game) {
     sheet('Пока тебя не было', `<ul class="list news">${online.inbox.map((text) => `<li><span>${esc(text)}</span></li>`).join('')}</ul>`);
   }
@@ -1809,6 +1826,7 @@ if (import.meta.env.DEV) window.__dev = { game: () => game, act };
 
 persist();
 if (!resume()) home();
+document.addEventListener('visibilitychange', () => document.hidden && online && api.save(wallet));
 social.init().then(async (user) => {
   Object.assign(me, user);
   await sync();

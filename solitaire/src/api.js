@@ -29,6 +29,7 @@ export const clubs = () => call('clubs');
 export const joinClub = (options) => call('clubs', options);
 export const gift = (friends) => call('gifts', { friends });
 export const ack = (ids) => call('ack', { ids });
+export const save = (wallet) => call('save', { wallet });
 export const newGame = (options) => call('games', options);
 export const finishGame = (id, payload) => call(`games/${encodeURIComponent(id)}/finish`, payload);
 export const recording = (id) => call(`recordings/${encodeURIComponent(id)}`);

@@ -81,6 +81,13 @@ export function load(storage) {
 
 export const save = (storage, w) => storage.setItem('wallet', JSON.stringify(w));
 
+/** A wallet nobody has used yet takes the server's copy: a new phone or cleared storage. @returns {boolean} */
+export function restore(w, saved) {
+  if (w.games || w.grants.length || !(saved?.games || saved?.grants?.length)) return false;
+  Object.assign(w, load({ getItem: () => JSON.stringify(saved) }));
+  return true;
+}
+
 export const dayNumber = (date = new Date()) =>
   Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000);
 

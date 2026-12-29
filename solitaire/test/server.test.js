@@ -203,3 +203,18 @@ test('a finished klondike game can be fought: replayed by the server, the owner 
   assert.match(inbox[0], /Поединок.*Боря.*устояла/);
   server.close();
 });
+
+test('the wallet copy comes back, and an empty one never replaces it', async () => {
+  const { server, call } = await boot();
+  await call(1, 'hello', { name: 'A' });
+  assert.equal((await call(1, 'hello', { name: 'A' })).body.save, null);
+  assert.equal((await call(1, 'save', { wallet: { games: 3, grants: [1], coins: 900 } })).status, 200);
+  assert.equal((await call(1, 'save', { wallet: { games: 0, grants: [], coins: 150 } })).status, 200);
+  assert.equal((await call(1, 'hello', { name: 'A' })).body.save.coins, 900);
+  await call(1, 'save', { wallet: { games: 3, grants: [1], coins: 40 } });
+  assert.equal((await call(1, 'hello', { name: 'A' })).body.save.coins, 40, 'spending is kept');
+  assert.equal((await call(1, 'save', { wallet: { coins: 5 } })).status, 400);
+  await call(2, 'hello', { name: 'B' });
+  assert.equal((await call(2, 'hello', { name: 'B' })).body.save, null, 'nobody sees another wallet');
+  server.close();
+});

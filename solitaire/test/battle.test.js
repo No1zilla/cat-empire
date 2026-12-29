@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { advance, bout, dealt, FIGHT_HP, fresh, HEARTS, measure, RIVALS, strike, verdict } from '../src/battle.js';
+import { advance, bout, dealt, FIGHT_HP, fresh, HEARTS, knockout, measure, RIVALS, strike, verdict } from '../src/battle.js';
 import { GAMES } from '../src/games/index.js';
 
 const zina = RIVALS[0];
@@ -69,4 +69,9 @@ test('a lead counts once their recording stops or the round ends; giving up lose
   assert.equal(fightAt([[1000, 5]], [[1000, 10]], 200000), null);
   assert.equal(fightAt([[1000, 5]], [[1000, 10]], 300000), 'lose');
   assert.equal(fightAt([[1000, 10]], [[1000, 5]], 100000, { gaveUp: true }), 'lose');
+});
+
+test('the knockout moment is the blow that completes the damage', () => {
+  assert.equal(knockout([[100, FIGHT_HP - 1], [250, 1], [400, 5]]), 250);
+  assert.equal(knockout([[100, FIGHT_HP - 1]]), Infinity);
 });

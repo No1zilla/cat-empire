@@ -127,7 +127,8 @@ export const MIN_FIGHTER = 12; // a game that did less than this is no opponent
 /** Damage one side has dealt by the moment `at`. blows: [[ms, points]] in time order. */
 export const dealt = (blows, at) => blows.reduce((sum, [t, points]) => (t <= at ? sum + points : sum), 0);
 
-const knockout = (blows) => {
+/** The moment these blows add up to FIGHT_HP, Infinity if they never do. */
+export const knockout = (blows) => {
   let sum = 0;
   for (const [t, points] of blows) {
     sum += points;

@@ -32,7 +32,7 @@ The server needs Node 22.13 or newer (`node:sqlite`).
 
 ## Known limits
 
-- The wallet (coins, boosters, skins) lives on the device. Move it to the server before selling voice packs for real.
+- The wallet (coins, boosters, skins) lives on the device; the server keeps a backup that restores an unused install. It does not merge two devices in use, and a player can still edit their own balance.
 - The referee replays every move, but cannot tell a person from a program that solves the deal at human speed.
 - Freezes are capped at 3 per game; the server does not track how many a player owns.
 

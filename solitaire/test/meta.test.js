@@ -60,3 +60,13 @@ test('timed perks stack, one-off offers are remembered', () => {
   assert.equal(p.shieldUntil, p.freeEntryUntil);
   assert.deepEqual(p.bought, ['starter']);
 });
+
+test('only an unused wallet takes the server copy', () => {
+  const saved = { ...meta.fresh(), games: 4, coins: 900, grants: [7] };
+  const empty = meta.fresh();
+  assert.equal(meta.restore(empty, saved), true);
+  assert.equal(empty.coins, 900);
+  assert.equal(meta.restore({ ...meta.fresh(), games: 1 }, saved), false);
+  assert.equal(meta.restore(meta.fresh(), null), false);
+  assert.equal(meta.restore(meta.fresh(), meta.fresh()), false);
+});

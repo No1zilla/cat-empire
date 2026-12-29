@@ -15,6 +15,7 @@ const CLUB_SIZE = 50;
 const CLUB_PRIZES = [{ coins: 500, leaves: 100, joker: 3 }, { coins: 300, leaves: 60 }, { coins: 150, leaves: 30 }];
 const GIFT = { coins: 20, leaves: 5 };
 const BODY_LIMIT = 64 * 1024;
+const SAVE_LIMIT = 32 * 1024;
 const TRACKED = ['game', 'ad', 'tutorial', 'buy_try', 'remind', 'favorite'];
 const SUPPORT_PER_DAY = 3;
 
@@ -32,6 +33,7 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS gifts(sender TEXT NOT NULL, receiver TEXT NOT NULL, day INTEGER NOT NULL, PRIMARY KEY(sender, receiver, day));
   CREATE TABLE IF NOT EXISTS orders(order_id TEXT PRIMARY KEY, player TEXT NOT NULL, item TEXT NOT NULL, created INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS events(player TEXT NOT NULL, day INTEGER NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(player, day, name));
+  CREATE TABLE IF NOT EXISTS saves(player TEXT PRIMARY KEY, body TEXT NOT NULL, progress INTEGER NOT NULL, updated INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS support(id INTEGER PRIMARY KEY, player TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS reminders(player TEXT PRIMARY KEY, enabled INTEGER NOT NULL, seen INTEGER NOT NULL,
     sent INTEGER NOT NULL DEFAULT 0, unanswered INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0);
@@ -205,7 +207,23 @@ export function createApp({ database = ':memory:', secret = '', allowGuests = fa
     const grants = all('SELECT id, body FROM grants WHERE player = ? AND claimed = 0', me).map((r) => ({ id: r.id, ...JSON.parse(r.body) }));
     const inbox = all('SELECT text FROM inbox WHERE player = ? AND seen = 0 ORDER BY id DESC LIMIT 10', me).map((r) => r.text);
     run('UPDATE inbox SET seen = 1 WHERE player = ?', me);
-    return { id: me, rating: player(me).rating, grants, inbox, perks: perksOf(me) };
+    const saved = get('SELECT body FROM saves WHERE player = ?', me);
+    return { id: me, rating: player(me).rating, grants, inbox, perks: perksOf(me), save: saved ? JSON.parse(saved.body) : null };
+  }
+
+  /**
+   * A copy of the wallet, so bought coins outlive a cleared phone. It is a backup, not an authority.
+   * A wallet with less played and received never replaces one with more.
+   */
+  function save(me, { wallet }) {
+    player(me);
+    const body = JSON.stringify(wallet ?? null);
+    if (!Number.isInteger(wallet?.games) || wallet.games < 0 || !Array.isArray(wallet.grants) || body.length > SAVE_LIMIT) {
+      throw new HttpError(400, 'bad request');
+    }
+    run('INSERT INTO saves(player, body, progress, updated) VALUES(?, ?, ?, ?) ON CONFLICT(player) DO UPDATE SET body = excluded.body, progress = excluded.progress, updated = excluded.updated WHERE excluded.progress >= saves.progress',
+      me, body, wallet.games + wallet.grants.length, now());
+    return { ok: true };
   }
 
   /** One present a day to each friend who already plays; it costs the sender nothing. */
@@ -390,6 +408,7 @@ export function createApp({ database = ':memory:', secret = '', allowGuests = fa
       if (path === '/api/clubs') return joinClub(me, body);
       if (path === '/api/gifts') return gift(me, body);
       if (path === '/api/ack') return ack(me, body);
+      if (path === '/api/save') return save(me, body);
       if (path === '/api/track') return track(me, body);
       if (path === '/api/remind') return remind(me, body);
       if (path === '/api/support') return support(me, body);
