@@ -96,10 +96,23 @@ export function runMonetizationTests() {
   });
   economy.setBalance(0, 0);
   assert.strictEqual(economy.incomePerSecond, 3, '1 + 2 дохода без бустера');
-  economy.setIncomeMultiplier(2);
+  economy.setBuffs(0, 2);
   assert.strictEqual(economy.incomePerSecond, 6, 'Доход ×2 на 30 мин');
-  economy.setIncomeMultiplier(1);
+  economy.setBuffs(0, 1);
   assert.strictEqual(economy.incomePerSecond, 3);
+
+  // Игра сверяет ×2 в каждом оповещении. Раньше это кончалось переполнением стека: у купившего
+  // трон игра не запускалась вовсе.
+  let wanted = 1;
+  let updates = 0;
+  economy.onUpdate = () => {
+    updates += 1;
+    if (economy.incomeMultiplier !== wanted || economy.mintPercent !== 10) economy.setBuffs(10, wanted);
+  };
+  wanted = 2;
+  economy.setBalance(0, 0);
+  assert.strictEqual(economy.incomeMultiplier, 2, 'Множитель выставился сам');
+  assert.ok(updates <= 3, `Оповещений ${updates}: пересчёт ходит по кругу`);
 
   const secret = 'test_secret';
   const getItem = {
@@ -210,7 +223,7 @@ export function runMonetizationTests() {
 
   const minted = new Economy({ slots: [{ level: 1 }, { level: 2 }, null] });
   minted.setBalance(0, 0);
-  minted.setMintPercent(100);
+  minted.setBuffs(100);
   assert.strictEqual(minted.incomePerSecond, 6, 'Мята +100% к доходу 3');
 
   console.log('  ✅ Касса, бустер 2×, земля дюн, ларец/указ/идол прошли автотесты');
