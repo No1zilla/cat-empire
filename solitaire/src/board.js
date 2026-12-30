@@ -10,6 +10,9 @@ export class Board {
     this.meta = new Map();
     this.press = null;
     root.addEventListener('pointerdown', (e) => this.down(e));
+    // A finger also sends a click after it lifts. The move is already made by then, and that click
+    // would land on whatever the move has just opened: it closed «Ходов больше нет» at once.
+    root.addEventListener('touchend', (e) => e.cancelable && e.preventDefault());
     window.addEventListener('pointermove', (e) => this.drag(e));
     window.addEventListener('pointerup', (e) => this.release(e, false));
     window.addEventListener('pointercancel', (e) => this.release(e, true));
@@ -63,6 +66,10 @@ export class Board {
     const order = [...layout.cards].sort((a, b) => a.y - b.y || a.x - b.x);
     for (const c of order) this.meta.set(c.id, c);
 
+    // Only the top two cards of a pile cast a shadow: twenty on one spot add up to a black frame.
+    const piles = new Map();
+    for (const c of layout.cards) piles.set(`${c.x},${c.y}`, [...(piles.get(`${c.x},${c.y}`) ?? []), c.z].sort((a, b) => b - a).slice(0, 2));
+
     let i = 0;
     for (const c of order) {
       const el = this.els.get(c.id);
@@ -83,6 +90,7 @@ export class Board {
         this.face(el, c.up, !instant);
       }
       el.classList.toggle('playable', Boolean(c.from));
+      el.classList.toggle('buried', c.z < piles.get(`${c.x},${c.y}`).at(-1));
       el.querySelector('em').textContent = c.count || '';
       // A travelling card must fly over everything, then settle into its pile.
       if (changed && (moved || deal) && !instant) {

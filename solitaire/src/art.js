@@ -76,10 +76,11 @@ export const icon = (name) =>
 export const coin = () =>
   '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="url(#gold)" stroke="#8a5a10"/><circle cx="12" cy="12" r="7" fill="none" stroke="#8a5a10" stroke-opacity=".6"/><use href="#suit3" x="7" y="7" width="10" height="10" fill="#8a5a10"/></svg>';
 
+// No textLength here: Safari fills stretched text with a gradient only as wide as the text was before.
 export const logo = () => `<svg class="logo" viewBox="0 0 400 110" role="img" aria-label="Косынка">
-  <g font-family="Georgia, 'Noto Serif', serif" font-weight="800" font-size="70" text-anchor="middle" letter-spacing="2">
-    <text x="200" y="84" fill="#3a1d05" stroke="#3a1d05" stroke-width="12" stroke-linejoin="round" textLength="360" lengthAdjust="spacingAndGlyphs">КОСЫНКА</text>
-    <text x="200" y="79" fill="url(#gold)" stroke="#fff3c4" stroke-width="1.200" textLength="360" lengthAdjust="spacingAndGlyphs">КОСЫНКА</text>
+  <g font-family="Georgia, 'Noto Serif', serif" font-weight="800" font-size="62" text-anchor="middle">
+    <text x="200" y="84" fill="#3a1d05" stroke="#3a1d05" stroke-width="12" stroke-linejoin="round">КОСЫНКА</text>
+    <text x="200" y="79" fill="url(#gold)" stroke="#fff3c4" stroke-width="1.200">КОСЫНКА</text>
   </g>
   <path d="M60 100h110m60 0h110" stroke="url(#gold)" stroke-width="2"/>${suit(3, 'x="190" y="90" width="20" height="20" fill="url(#gold)"')}
 </svg>`;

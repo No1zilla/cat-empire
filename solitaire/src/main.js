@@ -919,7 +919,10 @@ function refreshTools() {
   $('#joker em').textContent = wallet.joker || '+';
   $('#shuffle em').textContent = wallet.shuffle || '+';
   // Klondike with nothing face down is already won: offer to finish it.
-  $('#auto').hidden = !(game.G.family === 'k' && !game.auto && game.G.score(game.s) < 52 && game.s.t.every((c) => !c.down.length));
+  const open = game.G.family === 'k' && game.s.t.every((c) => !c.down.length);
+  $('#auto').hidden = !(open && !game.auto && game.G.score(game.s) < 52);
+  // The boosts have nothing left to help with, and seven buttons do not fit a phone.
+  $('#joker').hidden = $('#shuffle').hidden = open;
 }
 
 function tick() {
@@ -1465,9 +1468,12 @@ function tourneyAdvance(result) {
 
 const today = () => meta.dayNumber();
 const week = () => events.weekOf(Date.now());
+/** An amount and its picture stay on one line. */
+const whole = (text) => text.replace(' ', '\u00a0').replace(/^(\D+)(?=\d)/u, '$1\u2060');
 const reward = (g) =>
   [g.coins && `${g.coins} ${coin()}`, g.leaves && `🍃${g.leaves}`, g.joker && `🃏${g.joker}`, g.shuffle && `🔀${g.shuffle}`, g.freeze && `❄️${g.freeze}`, g.hint && `💡${g.hint}`, g.shield && `🛡${g.shield}ч`, g.energy && `⚡${g.energy}`]
     .filter(Boolean)
+    .map(whole)
     .join(' ');
 
 function eventButtons() {
@@ -1708,7 +1714,7 @@ function giftSheet() {
 
 const votes = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'голос' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'голоса' : 'голосов'}`;
 const contents = ({ group, give, note }) =>
-  [group !== 'coins' && give.coins && `${give.coins} ${coin()}`, give.joker && `🃏${give.joker}`, give.shuffle && `🔀${give.shuffle}`, give.freeze && `❄️${give.freeze}`, give.hint && `💡${give.hint}`, give.leaves && `🍃${give.leaves}`, give.energy && `⚡${give.energy}`, give.saves && `🔥×${give.saves}`, note].filter(Boolean).join(' · ');
+  [group !== 'coins' && give.coins && `${give.coins} ${coin()}`, give.joker && `🃏${give.joker}`, give.shuffle && `🔀${give.shuffle}`, give.freeze && `❄️${give.freeze}`, give.hint && `💡${give.hint}`, give.leaves && `🍃${give.leaves}`, give.energy && `⚡${give.energy}`, give.saves && `🔥×${give.saves}`].filter(Boolean).map(whole).concat(note ?? []).join(' · ');
 
 function shopSheet() {
   const row = (item) => {

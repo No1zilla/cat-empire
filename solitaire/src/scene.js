@@ -33,7 +33,7 @@ export function expeditionScene({ chapter, step, locked = false, mark = '★' })
     ${path(road, 'none', 'stroke="#00000045" stroke-width="13" stroke-linecap="round"')}
     ${path(road, 'none', 'stroke="#f3d9a4" stroke-width="8" stroke-linecap="round"')}
     ${path(road, 'none', 'stroke="#b98a4e" stroke-width="1.6" stroke-dasharray="5 7" stroke-linecap="round"')}
-    ${locked ? rect(0, 0, W, H, '#060a1c', 'opacity=".55"') + `<g transform="translate(200 150)">${path('M-13 -4 v-9 a13 13 0 0 1 26 0 v9', 'none', 'stroke="#cfd8ee" stroke-width="7"')}${rect(-22, -5, 44, 34, '#e6ecfa', 'rx="7"')}${circle(0, 9, 5, '#4a5478')}${rect(-2, 11, 4, 9, '#4a5478')}</g>` : nodes}
+    ${locked ? rect(0, 0, W, H, '#060a1c', 'opacity=".55"') + `<g transform="translate(200 158) scale(.7)">${path('M-13 -4 v-9 a13 13 0 0 1 26 0 v9', 'none', 'stroke="#cfd8ee" stroke-width="7"')}${rect(-22, -5, 44, 34, '#e6ecfa', 'rx="7"')}${circle(0, 9, 5, '#4a5478')}${rect(-2, 11, 4, 9, '#4a5478')}</g>` : nodes}
   </svg>`;
 }
 

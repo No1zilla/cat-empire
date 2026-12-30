@@ -7,17 +7,27 @@ const g = canvas.getContext('2d');
 let parts = [];
 let running = false;
 
-function resize() {
+/** Fits the bitmap to the canvas on screen. Checked every frame: while a phone is still loading the
+    page, innerHeight can be twice the real one, and no resize event follows when it settles. */
+function fit() {
   const k = devicePixelRatio || 1;
-  canvas.width = innerWidth * k;
-  canvas.height = innerHeight * k;
+  const [w, h] = [Math.round(canvas.clientWidth * k), Math.round(canvas.clientHeight * k)];
+  if (canvas.width === w && canvas.height === h) return;
+  canvas.width = w;
+  canvas.height = h;
   g.setTransform(k, 0, 0, k, 0, 0);
 }
-addEventListener('resize', resize);
-resize();
+
+function wipe() {
+  g.save();
+  g.resetTransform();
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.restore();
+}
 
 function loop() {
-  g.clearRect(0, 0, innerWidth, innerHeight);
+  fit();
+  wipe();
   parts = parts.filter((p) => p.life > 0 && p.y < innerHeight + 30);
   for (const p of parts) {
     p.life -= 1;
@@ -45,7 +55,7 @@ function loop() {
   }
   running = parts.length > 0;
   if (running) requestAnimationFrame(loop);
-  else g.clearRect(0, 0, innerWidth, innerHeight);
+  else wipe();
 }
 
 function emit(count, make) {
