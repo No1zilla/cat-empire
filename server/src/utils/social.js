@@ -40,6 +40,11 @@ export function clampScore(score, now = Date.now()) {
 
 export const MIN_SCORE_FOR_REWARD = 20;
 
+/** Чат прайда — только готовые фразы: свободный текст потребовал бы модерации. */
+export const CHAT_PHRASES = ['Всем привет!', 'Кто в турнире?', 'Дарю подарок, ловите', 'Спасибо за подарок!', 'Давайте поднажмём', 'Отличная работа!', 'Я сегодня до ночи', 'Заходите в гости'];
+export const CHAT_PAUSE_MS = 20 * 1000;
+export const FRIEND_GIFTS_PER_DAY = 10;
+
 export function tournamentReward(rank, score) {
   if (!rank || (Number(score) || 0) < MIN_SCORE_FOR_REWARD) return 0;
   if (rank === 1) return 100;

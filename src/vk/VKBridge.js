@@ -363,6 +363,37 @@ export class VKService {
     }
   }
 
+  /** Метод VK Bridge с ответом «получилось / нет». */
+  async _ask(method, params) {
+    try {
+      if (!this.bridge || typeof this.bridge.send !== 'function' || !isVkEnvironment()) {
+        return { success: false, unavailable: true };
+      }
+      const res = await this.bridge.send(method, params);
+      return { success: res?.result !== false, res };
+    } catch (e) {
+      console.warn(`${method}:`, e);
+      return { success: false };
+    }
+  }
+
+  hideBanner() {
+    return this._ask('VKWebAppHideBannerAd');
+  }
+
+  async pickFriends() {
+    const out = await this._ask('VKWebAppGetFriends', { multi: true });
+    return { ...out, ids: (out.res?.users || []).map((u) => u.id) };
+  }
+
+  allowNotifications() {
+    return this._ask('VKWebAppAllowNotifications');
+  }
+
+  addToFavorites() {
+    return this._ask('VKWebAppAddToFavorites');
+  }
+
   async joinGroup(groupId) {
     try {
       const id = Number(groupId) || 0;

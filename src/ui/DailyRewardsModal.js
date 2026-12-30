@@ -5,10 +5,11 @@ import { CONFIG } from '../config.js';
 import { UIUtils } from '../utils/UIUtils.js';
 import { TOKENS } from '../styles/design-tokens.js';
 import { DAILY_REWARD_TABLE, dailyRewardsService } from '../game/DailyRewards.js';
-import { getPlatform } from '../platform/index.js';
 import { isAdUserClosed } from '../api/vkAds.js';
 import { eventBus } from '../utils/EventBus.js';
 import { eventTracker } from '../analytics/EventTracker.js';
+import { watchAd } from '../game/rewards.js';
+import { vault } from '../game/Vault.js';
 
 /**
  * Монета на кнопке справа от подписи. createButton центрует свой Text,
@@ -196,7 +197,7 @@ export class DailyRewardsModal extends Container {
         statusY + 56,
         modalW - 60,
         40,
-        '🎬 Забрать x2 за рекламу',
+        vault.has('noads') ? '✨ Забрать x2' : '🎬 Забрать x2 за рекламу',
         0xA55EEA,
         () => this._claim(true)
       );
@@ -222,7 +223,7 @@ export class DailyRewardsModal extends Container {
     let multiplier = 1;
     if (doubleWithAd) {
       eventTracker.trackAdRequested('daily_reward_double');
-      const ad = await getPlatform().showRewardedAd();
+      const ad = await watchAd();
       if (!ad || !ad.success) {
         const reason = ad && ad.reason ? ad.reason : 'ads_unavailable';
         if (ad && isAdUserClosed(ad.reason)) {

@@ -55,6 +55,7 @@ import { vault } from './Vault.js';
 import { EventsModal } from '../ui/EventsModal.js';
 import { SocialModal } from '../ui/SocialModal.js';
 import { MetaRow, META_ROW_H, META_ROW_BOTTOM } from '../ui/MetaRow.js';
+import { openGames } from '../ui/minigames/lobby.js';
 import { openOffer } from '../ui/OfferModal.js';
 import { OFFERS } from '../config/shopCatalog.js';
 import { socialApi } from '../api/social.js';
@@ -322,7 +323,8 @@ export class Game {
       shop: () => this.showRubyShop('meta_row'),
       pass: () => this.showEvents('pass'),
       wheel: () => this.showEvents('wheel'),
-      social: () => this.showSocial('cup')
+      social: () => this.showSocial('cup'),
+      games: () => openGames(this)
     });
     this.metaRow.zIndex = 95;
     this.gameContainer.addChild(this.metaRow);
@@ -778,7 +780,10 @@ export class Game {
         this._spawnRewardCat(reward.catLevel);
       }
       this._saveToLocalStorage();
-    }, finish);
+    }, () => {
+      finish();
+      this._remindersHeartbeat();
+    });
     this.app.stage.addChild(modal);
   }
 
@@ -962,6 +967,21 @@ export class Game {
       }
     });
     this.app.stage.addChild(overlay);
+  }
+
+  async enableReminders() {
+    const res = await getPlatform().allowNotifications();
+    vault.setNotify(res.success ? 'on' : 'asked');
+    if (res.success) await socialApi.reminders(true);
+    return res.success;
+  }
+
+  /** Разрешившим — отметка «игрок заходил»; остальных один раз спрашиваем со второго дня. */
+  _remindersHeartbeat() {
+    const back = vault.returning();
+    if (getPlatform().id !== 'vk') return;
+    if (vault.data.notify === 'on') socialApi.reminders(true);
+    else if (back && !vault.data.notify) this.enableReminders();
   }
 
   async joinCourt() {

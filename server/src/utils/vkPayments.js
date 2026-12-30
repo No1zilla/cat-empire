@@ -14,7 +14,14 @@ export const PAYMENT_RUBY_PACKS = [
   { id: 'perm_auto_merge', rubies: 0, votes: 40, title: 'Кот-помощник навсегда' },
   { id: 'perm_offline', rubies: 0, votes: 12, title: 'Ночной дозор' },
   { id: 'season_pass', rubies: 0, votes: 20, title: 'Царский пропуск' },
-  { id: 'piggy_bank', rubies: 150, votes: 7, title: 'Котокопилка' }
+  { id: 'piggy_bank', rubies: 150, votes: 7, title: 'Котокопилка' },
+  { id: 'deal_day', rubies: 200, votes: 9, title: 'Сделка дня' },
+  { id: 'deal_feast', rubies: 1100, votes: 50, title: 'Царский пир' },
+  { id: 'deal_pharaoh', rubies: 2400, votes: 100, title: 'Клад фараона' },
+  { id: 'deal_empire', rubies: 5200, votes: 200, title: 'Вся империя' },
+  { id: 'perm_noads', rubies: 0, votes: 20, title: 'Без рекламы' },
+  { id: 'deck_royal', rubies: 0, votes: 12, title: 'Рубашка «Царская»' },
+  { id: 'cup_ticket', rubies: 0, votes: 15, title: 'Билет турнира' }
 ];
 
 const PHOTO_URL = 'https://no1zilla.github.io/cat-empire/assets/cats/green_eyes_gift.jpg';

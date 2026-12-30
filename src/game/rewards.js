@@ -2,6 +2,13 @@
 import { vault as defaultVault } from './Vault.js';
 import { incomeBoosterService } from './IncomeBooster.js';
 import { UIUtils } from '../utils/UIUtils.js';
+import { getPlatform } from '../platform/index.js';
+
+/** Ролик за награду. У купивших «Без рекламы» награда приходит сразу. */
+export async function watchAd(vault = defaultVault) {
+  if (!vault.has('noads')) return getPlatform().showRewardedAd();
+  return vault.takeAdReward() ? { success: true, format: 'noads' } : { success: false, reason: 'noads_daily_limit' };
+}
 
 /** Монеты «за N минут дохода», с полом для новичка без котов. */
 export function coinsForMinutes(incomePerSecond, minutes) {

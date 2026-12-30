@@ -198,13 +198,19 @@ export class AutoMergeButton extends Container {
     }, 1200);
   }
 
+  _paintBg(color, shade, strokeAlpha) {
+    this._shadowBg?.clear().roundRect(0, 4, ACTION_BTN_W, ACTION_BTN_H, 14).fill(shade);
+    this._btnBg?.clear().roundRect(0, 0, ACTION_BTN_W, ACTION_BTN_H, 14).fill(color)
+      .stroke({ color: '#ffffff', alpha: strokeAlpha, width: 2 });
+  }
+
   updateLabel() {
     if (!this._subContainer) return;
     const btnWidth = ACTION_BTN_W;
     const owned = vault.has('auto');
     const hasEnoughGems = owned || (this.economy && this.economy.gems >= 5);
 
-    this._subContainer.removeChildren();
+    this._subContainer.removeChildren().forEach((c) => c.destroy({ children: true }));
 
     const subStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
@@ -220,11 +226,7 @@ export class AutoMergeButton extends Container {
         this._btnText.style.fontSize = 13;
         this._btnText.position.set(btnWidth / 2, 6);
       }
-      if (this._btnBg) {
-        this._btnBg.fill(0x8e44ad);
-        this._btnBg.stroke({ color: '#ffffff', alpha: 0.6, width: 2 });
-      }
-      if (this._shadowBg) this._shadowBg.fill(0x6c3483);
+      this._paintBg(0x8e44ad, 0x6c3483, 0.6);
 
       const textObj = new Text({ text: owned ? 'бесплатно' : '5', style: subStyle });
       textObj.anchor.set(0, 0.5);
@@ -246,13 +248,9 @@ export class AutoMergeButton extends Container {
       if (this._btnText) {
         this._btnText.text = '';
       }
-      if (this._btnBg) {
-        this._btnBg.fill(0x2ecc71);
-        this._btnBg.stroke({ color: '#ffffff', alpha: 0.8, width: 2 });
-      }
-      if (this._shadowBg) this._shadowBg.fill(0x1e8449);
+      this._paintBg(0x2ecc71, 0x1e8449, 0.8);
 
-      this._subContainer.removeChildren();
+      this._subContainer.removeChildren().forEach((c) => c.destroy({ children: true }));
 
       const btnStyle = new TextStyle({
         fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',

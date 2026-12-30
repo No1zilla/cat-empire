@@ -23,7 +23,14 @@ export const STARS_CATALOG = {
   perm_auto_merge: { id: 'perm_auto_merge', title: 'Кот-помощник', description: 'Авто-слияние бесплатно навсегда', stars: 1900, rubies: 0 },
   perm_offline: { id: 'perm_offline', title: 'Ночной дозор', description: 'Офлайн-доход 100% за 24 часа', stars: 600, rubies: 0 },
   season_pass: { id: 'season_pass', title: 'Царский пропуск', description: 'Платные награды сезона', stars: 900, rubies: 0 },
-  piggy_bank: { id: 'piggy_bank', title: 'Котокопилка', description: '150 рубинов из копилки', stars: 300, rubies: 150 }
+  piggy_bank: { id: 'piggy_bank', title: 'Котокопилка', description: '150 рубинов из копилки', stars: 300, rubies: 150 },
+  deal_day: { id: 'deal_day', title: 'Сделка дня', description: '200 рубинов, 5 билетов и час двойного дохода', stars: 420, rubies: 200 },
+  deal_feast: { id: 'deal_feast', title: 'Царский пир', description: '1100 рубинов, 30 билетов и сутки двойного дохода', stars: 2300, rubies: 1100 },
+  deal_pharaoh: { id: 'deal_pharaoh', title: 'Клад фараона', description: '2400 рубинов, 80 билетов и 3 дня двойного дохода', stars: 4600, rubies: 2400 },
+  deal_empire: { id: 'deal_empire', title: 'Вся империя', description: '5200 рубинов, 200 билетов и неделя двойного дохода', stars: 9000, rubies: 5200 },
+  perm_noads: { id: 'perm_noads', title: 'Без рекламы', description: 'Награды без просмотра роликов, до 10 в день', stars: 900, rubies: 0 },
+  deck_royal: { id: 'deck_royal', title: 'Рубашка «Царская»', description: 'Колода карт только за звёзды', stars: 550, rubies: 0 },
+  cup_ticket: { id: 'cup_ticket', title: 'Билет турнира', description: 'Приз турнира этой недели вдвое', stars: 700, rubies: 0 }
 };
 
 /** @returns {Object|null} товар каталога или null, если такого нет. */

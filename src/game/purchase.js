@@ -9,6 +9,7 @@ import { empireMeta } from './EmpireMeta.js';
 import { incomeBoosterService } from './IncomeBooster.js';
 import { vault as defaultVault } from './Vault.js';
 import { storageService } from '../services/StorageService.js';
+import { weekId } from '../config/week.js';
 import { eventTracker } from '../analytics/EventTracker.js';
 
 /** Можно ли сейчас это купить: разовое и уже действующее не продаём дважды. */
@@ -19,6 +20,9 @@ export function productState(product, { vault = defaultVault, meta = empireMeta 
   if (product.id === 'starter_tribute_5' && !meta.starterOpen) return 'owned';
   if (product.edict && meta.isEdictActive()) return 'owned';
   if (product.piggy && !vault.piggyFull) return 'locked';
+  if (product.daily && vault.dailyBought()) return 'owned';
+  if (product.back && vault.ownsBack(product.back)) return 'owned';
+  if (product.cup && vault.hasCup(weekId(Date.now()))) return 'owned';
   return 'ready';
 }
 
@@ -62,6 +66,11 @@ export async function buyProduct(id, {
   if (product.pass) vault.buyPass();
   if (product.piggy) vault.openPiggy();
   if (product.edict) meta.activateEdict();
+  if (product.tickets) vault.addTickets(product.tickets);
+  if (product.daily) vault.markDaily();
+  if (product.back) vault.setBack(product.back);
+  if (product.cup) vault.buyCup();
+  if (product.perm === 'noads') getPlatform().hideBannerAd().catch(() => {});
   if (product.id === 'starter_tribute_5') meta.claimStarter();
 
   try {

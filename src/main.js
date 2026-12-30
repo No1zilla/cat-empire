@@ -3,6 +3,7 @@ import { CONFIG, fitGameHeight, canvasCssSize } from './config.js';
 import { PlatformService } from './services/PlatformService.js';
 import { getPlatform } from './platform/index.js';
 import { Game } from './game/Game.js';
+import { vault } from './game/Vault.js';
 import { loadCatTextures } from './utils/catTextures.js';
 import { loadArt } from './utils/art.js';
 import { attachBackdrop, paintBackdrop } from './ui/Backdrop.js';
@@ -204,7 +205,7 @@ async function initApp() {
     userInfo = { firstName: 'Котовед', lastName: 'Игрок' };
   }
 
-  if (platform.capabilities.banner) {
+  if (platform.capabilities.banner && !vault.has('noads')) {
     platform.showBannerAd().catch((e) => {
       console.warn('Banner during splash skipped:', e);
     });
@@ -326,7 +327,8 @@ async function initApp() {
   // Скрывать сплэш строго после полной готовности сцены
   hideSplashScreen();
 
-  if (platform.capabilities.banner) {
+  // Второй раз сейф уже сверен с облаком: покупка с другого устройства тоже снимает баннер.
+  if (platform.capabilities.banner && !vault.has('noads')) {
     platform.showBannerAd().catch((e) => {
       console.warn('Desktop banner skipped:', e);
     });

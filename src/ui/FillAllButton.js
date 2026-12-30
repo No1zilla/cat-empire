@@ -43,7 +43,7 @@ export class FillAllButton extends Container {
     const { count, cost, fullCost, freeSlotsCount } = this.getFillData();
 
     if (!this._subContainer) return;
-    this._subContainer.removeChildren();
+    this._subContainer.removeChildren().forEach((c) => c.destroy({ children: true }));
 
     const btnWidth = ACTION_BTN_W;
 
@@ -52,12 +52,6 @@ export class FillAllButton extends Container {
       this._btnText.style.fontSize = 13;
       this._btnText.position.set(btnWidth / 2, 6);
     }
-    if (this._btnBg) {
-      this._btnBg.fill(0xff9f43);
-      this._btnBg.stroke({ color: '#ffffff', alpha: 0.6, width: 2.0 });
-    }
-    if (this._shadowBg) this._shadowBg.fill(0xb35400);
-
     const subStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
       fontSize: 10,

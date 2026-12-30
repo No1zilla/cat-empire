@@ -18,6 +18,9 @@ import { isSignatureEnforced } from './middleware/vkAuth.js';
 import starsRouter from './routes/stars.js';
 import referralRouter from './routes/referral.js';
 import socialRouter from './routes/social.js';
+import pool from './db.js';
+import { createSocialRepo } from './services/socialRepo.js';
+import { sendReminders } from './services/reminders.js';
 import { isTelegramAuthEnforced, telegramBotToken } from './middleware/playerAuth.js';
 import { ensureTelegramWebhook, ensureMenuButton } from './services/telegramSetup.js';
 
@@ -117,6 +120,15 @@ app.use((req, res) => {
 // Запуск сервера — слушаем на 0.0.0.0 для Railway (v1.1.0 - Analytics & Admin Dashboard)
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Сервер «Империя Котиков» v1.1.0 запущен на порту ${PORT}`);
+
+  if (process.env.VK_SERVICE_KEY && process.env.DATABASE_URL) {
+    const repo = createSocialRepo(pool);
+    setInterval(() => {
+      sendReminders(repo, { key: process.env.VK_SERVICE_KEY })
+        .then((n) => { if (n) console.log(`🔔 Напоминаний отправлено: ${n}`); })
+        .catch((e) => console.warn('Напоминания не ушли:', e.message));
+    }, 60 * 60 * 1000);
+  }
 
   // TASK-116: вебхук привязывает сам сервер — токен уже у него, и никому не нужно
   // подставлять секрет руками. Идемпотентно: трогаем настройку, только если адрес

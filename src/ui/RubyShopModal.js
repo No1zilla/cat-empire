@@ -16,6 +16,7 @@ export const SHOP_ROW_GAP = 8;
 
 export const SHOP_TABS = [
   { id: 'sets', label: 'Наборы' },
+  { id: 'big', label: 'Крупные' },
   { id: 'forever', label: 'Навсегда' },
   { id: 'rubies', label: 'Рубины' },
   { id: 'spend', label: 'За рубины' }
@@ -88,6 +89,8 @@ function renderShop(content, tab, panel, ctx) {
   };
 
   if (tab === 'sets') {
+    const hoursLeft = 24 - new Date().getHours();
+    offer(OFFERS.daily, { highlight: !vault.dailyBought(), subtitle: `${OFFERS.daily.hint} · ещё ${hoursLeft} ч` });
     if (empireMeta.starterOpen) offer(OFFERS.starter, { highlight: true });
     offer(OFFERS.rescue);
     offer(OFFERS.pass, { highlight: !empireMeta.starterOpen });
@@ -101,8 +104,13 @@ function renderShop(content, tab, panel, ctx) {
     return;
   }
 
+  if (tab === 'big') {
+    [OFFERS.feast, OFFERS.pharaoh, OFFERS.whole].forEach((p) => offer(p, { highlight: p === OFFERS.pharaoh }));
+    return;
+  }
+
   if (tab === 'forever') {
-    [OFFERS.throne, OFFERS.helper, OFFERS.night].forEach((p) => offer(p, { highlight: p === OFFERS.throne }));
+    [OFFERS.throne, OFFERS.helper, OFFERS.night, OFFERS.noads, OFFERS.deck].forEach((p) => offer(p, { highlight: p === OFFERS.throne }));
     const note = label('Покупается один раз и остаётся даже после сброса прогресса.', {
       size: 12, fill: UI.dim, wrap: CONTENT_W - 20, align: 'center'
     });

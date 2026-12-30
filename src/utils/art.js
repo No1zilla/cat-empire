@@ -3,7 +3,7 @@ import { Assets, Sprite } from 'pixi.js';
 import { publicAsset } from './publicAsset.js';
 
 export const ART_NAMES = [
-  'icon_coin', 'icon_ruby', 'icon_chest', 'icon_piggy', 'icon_gift', 'icon_crown', 'icon_clan', 'icon_trophy',
+  'icon_coin', 'icon_ruby', 'icon_chest', 'icon_piggy', 'icon_gift', 'icon_crown', 'icon_clan', 'icon_trophy', 'icon_cards',
   'bg_meadow', 'bg_dunes', 'keyart'
 ];
 

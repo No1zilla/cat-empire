@@ -140,6 +140,23 @@ export class Platform {
     return { success: false, reason: 'unavailable' };
   }
 
+  async hideBannerAd() {
+    return { success: false };
+  }
+
+  /** Выбор друзей, разрешение на напоминания, «в избранное» — пока только в VK. */
+  async pickFriends() {
+    return { success: false, ids: [] };
+  }
+
+  async allowNotifications() {
+    return { success: false };
+  }
+
+  async addToFavorites() {
+    return { success: false };
+  }
+
   /** Кто привёл игрока по ссылке (пусто — никто). */
   referrerId() {
     return '';

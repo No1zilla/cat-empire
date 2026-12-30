@@ -7,9 +7,9 @@ export function runRubyShopHitsTests() {
 
   assert.ok(SHOP_ROW_H >= 60, 'Строка товара достаточно высокая под палец');
   assert.ok(SHOP_ROW_GAP >= 6, 'Соседние кнопки не слипаются');
-  assert.deepStrictEqual(SHOP_TABS.map((t) => t.id), ['sets', 'forever', 'rubies', 'spend']);
+  assert.deepStrictEqual(SHOP_TABS.map((t) => t.id), ['sets', 'big', 'forever', 'rubies', 'spend']);
   // Самая длинная вкладка обязана влезать в панель на коротком экране (700).
-  const rows = Math.max(RUBY_PACKS.length, 5);
+  const rows = Math.max(RUBY_PACKS.length, 6);
   assert.ok(rows * (SHOP_ROW_H + SHOP_ROW_GAP) <= 700 - 20 - 130, 'Вкладка без прокрутки влезает в панель');
 
   assert.strictEqual(priceLabel(OFFERS.starter, 'vk'), '5 голосов');

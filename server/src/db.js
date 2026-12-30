@@ -92,6 +92,23 @@ async function initDB() {
       PRIMARY KEY (from_key, to_key, day)
     );
     CREATE INDEX IF NOT EXISTS idx_pride_gifts_to ON pride_gifts(to_key) WHERE NOT claimed;
+    CREATE TABLE IF NOT EXISTS pride_messages (
+      id         BIGSERIAL PRIMARY KEY,
+      pride_id   INTEGER NOT NULL REFERENCES prides(id) ON DELETE CASCADE,
+      user_key   TEXT NOT NULL,
+      phrase     INTEGER NOT NULL,
+      created_at BIGINT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_pride_messages_pride ON pride_messages(pride_id, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_pride_messages_user ON pride_messages(user_key);
+    CREATE TABLE IF NOT EXISTS reminders (
+      user_key   TEXT PRIMARY KEY,
+      enabled    BOOLEAN NOT NULL DEFAULT FALSE,
+      seen_at    BIGINT NOT NULL DEFAULT 0,
+      sent_at    BIGINT NOT NULL DEFAULT 0,
+      unanswered INTEGER NOT NULL DEFAULT 0,
+      total      INTEGER NOT NULL DEFAULT 0
+    );
     CREATE TABLE IF NOT EXISTS tournament_claims (
       week     INTEGER NOT NULL,
       user_key TEXT NOT NULL,

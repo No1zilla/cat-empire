@@ -237,6 +237,7 @@ export class Cat extends Container {
     const jumpHeight = 24;
 
     const animate = () => {
+      if (this.destroyed) return;
       const elapsed = Date.now() - startTime;
       if (elapsed < duration) {
         const progress = elapsed / duration;
@@ -264,6 +265,7 @@ export class Cat extends Container {
     this._stopIdleAnimation();
     this._stopGlowAnimation();
     this._stopRarityAnimation();
+    this._animatedContainer = null;
     super.destroy(options);
   }
 }

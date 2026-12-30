@@ -47,6 +47,35 @@ export const OFFERS = {
   piggy: {
     id: 'piggy_bank', rubies: 150, votes: 7, stars: 300, piggy: true,
     title: 'Котокопилка', hint: '150 рубинов за 7 голосов, когда полна', icon: 'piggy'
+  },
+  daily: {
+    id: 'deal_day', rubies: 200, votes: 9, stars: 420, boosterMs: HOUR, tickets: 5, daily: true,
+    title: 'Сделка дня', hint: '200 рубинов, 5 билетов и час ×2', icon: 'chest'
+  },
+  // Крупные наборы: тем, кто платит много, паков рубинов мало. Выгода растёт с ценой.
+  feast: {
+    id: 'deal_feast', rubies: 1100, votes: 50, stars: 2300, boosterMs: 24 * HOUR, tickets: 30,
+    title: 'Царский пир', hint: '1100 рубинов · 30 билетов · сутки ×2', icon: 'gift'
+  },
+  pharaoh: {
+    id: 'deal_pharaoh', rubies: 2400, votes: 100, stars: 4600, boosterMs: 72 * HOUR, tickets: 80,
+    title: 'Клад фараона', hint: '2400 рубинов · 80 билетов · 3 дня ×2', icon: 'chest'
+  },
+  whole: {
+    id: 'deal_empire', rubies: 5200, votes: 200, stars: 9000, boosterMs: 168 * HOUR, tickets: 200,
+    title: 'Вся империя', hint: '5200 рубинов · 200 билетов · неделя ×2', icon: 'crown'
+  },
+  noads: {
+    id: 'perm_noads', rubies: 0, votes: 20, stars: 900, perm: 'noads',
+    title: 'Без рекламы', hint: 'награды без роликов, до 10 в день', icon: 'gift'
+  },
+  deck: {
+    id: 'deck_royal', rubies: 0, votes: 12, stars: 550, back: 'royal',
+    title: 'Рубашка «Царская»', hint: 'колода только за голоса', icon: 'cards'
+  },
+  cup: {
+    id: 'cup_ticket', rubies: 0, votes: 15, stars: 700, cup: true,
+    title: 'Билет турнира', hint: 'приз этой недели ×2', icon: 'trophy'
   }
 };
 

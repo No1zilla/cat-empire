@@ -102,6 +102,8 @@ export class DragSystem {
     this.app.stage.hitArea = this.app.screen;
 
     this.app.stage.on('pointermove', (event) => {
+      // Кота могли слить авто-слиянием, пока палец лежал на нём.
+      if (this.dragging?.cat.destroyed) this.dragging = null;
       if (this.dragging && this.dragging.cat) {
         const dx = event.global.x - this._pointerStart.x;
         const dy = event.global.y - this._pointerStart.y;
@@ -168,6 +170,7 @@ export class DragSystem {
 
   // Завершение взаимодействия (Drop при перетаскивании или Tap при тапе)
   _drop() {
+    if (this.dragging?.cat.destroyed) this.dragging = null;
     if (!this.dragging) return;
 
     const { cat, originalSlot } = this.dragging;
@@ -386,6 +389,7 @@ export class DragSystem {
       newCat.scale.set(0.92);
       const startScaleTime = Date.now();
       const animateScale = () => {
+        if (newCat.destroyed) return;
         const elapsed = Date.now() - startScaleTime;
         if (elapsed < 180) {
           const progress = elapsed / 180;

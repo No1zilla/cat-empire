@@ -118,6 +118,22 @@ export class VkPlatform extends Platform {
     return this.service.showStory(level);
   }
 
+  async hideBannerAd() {
+    return this.service.hideBanner();
+  }
+
+  async pickFriends() {
+    return this.service.pickFriends();
+  }
+
+  async allowNotifications() {
+    return this.service.allowNotifications();
+  }
+
+  async addToFavorites() {
+    return this.service.addToFavorites();
+  }
+
   referrerId() {
     const hash = typeof window !== 'undefined' && window.location ? String(window.location.hash || '') : '';
     const match = hash.match(/ref_([0-9]+)/);

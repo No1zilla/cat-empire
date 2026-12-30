@@ -1,7 +1,8 @@
 import assert from 'node:assert';
 import { createSocialService } from '../../server/src/services/socialService.js';
 import * as server from '../../server/src/utils/social.js';
-import { PRIDE_FIRST, PRIDE_SECOND, PRIDE_COLORS } from '../../src/config/social.js';
+import { due, sendReminders, GIFT_TEXT } from '../../server/src/services/reminders.js';
+import { PRIDE_FIRST, PRIDE_SECOND, PRIDE_COLORS, CHAT_PHRASES } from '../../src/config/social.js';
 import { weekId } from '../../src/config/week.js';
 
 function memoryRepo() {
@@ -9,6 +10,7 @@ function memoryRepo() {
   const prides = new Map();
   const members = new Map();
   const gifts = [];
+  const messages = [];
   const claims = new Set();
   let nextId = 1;
   const ranked = (week) => [...scores.values()]
@@ -53,6 +55,10 @@ function memoryRepo() {
       mine.forEach((g) => { g.claimed = true; });
       return mine.length;
     },
+    async addMessage(prideId, key, phrase, at) { messages.push({ prideId, key, phrase, at }); },
+    async messages(prideId) { return messages.filter((m) => m.prideId === prideId); },
+    async lastMessageAt(key) { return Math.max(0, ...messages.filter((m) => m.key === key).map((m) => m.at)); },
+    async setReminder() {},
     async hasClaim(week, key) { return claims.has(`${week}:${key}`); },
     async addClaim(week, key) {
       const id = `${week}:${key}`;
@@ -98,6 +104,34 @@ export async function runSocialServerTests() {
   assert.strictEqual((await service.claimGifts('2')).count, 1);
   assert.strictEqual((await service.claimGifts('2')).count, 0);
   assert.strictEqual((await service.empire('2', '1')).ok, true);
+
+  assert.deepStrictEqual(CHAT_PHRASES, server.CHAT_PHRASES, 'Фразы чата совпадают');
+  assert.strictEqual((await service.say('1', { phrase: 1 }, now)).ok, true);
+  assert.strictEqual((await service.say('1', { phrase: 2 }, now + 1000)).reason, 'too_fast');
+  assert.strictEqual((await service.say('1', { phrase: 'привет' }, now)).reason, 'bad_phrase', 'Свободный текст не принимаем');
+  assert.strictEqual((await service.state('2', now)).pride.chat[0].phrase, 1);
+  assert.strictEqual((await service.say('9', { phrase: 0 }, now)).reason, 'not_in_pride');
+
+  const friends = Array.from({ length: 30 }, (_, i) => String(100 + i));
+  assert.strictEqual((await service.sendFriendGifts('7', { to: [...friends, '7', 'x'] }, now)).count, 10, 'Не больше десяти в день');
+  assert.strictEqual((await service.sendFriendGifts('7', { to: friends }, now)).reason, 'already_sent');
+
+  const noon = Date.UTC(2026, 11, 30, 9);
+  const row = (extra) => ({ key: '1', seenAt: noon - 30 * 3600000, sentAt: 0, unanswered: 0, total: 0, gifts: 0, ...extra });
+  assert.strictEqual(due([row()], noon).length, 1);
+  assert.strictEqual(due([row()], noon + 12 * 3600000).length, 0, 'Ночью молчим');
+  assert.strictEqual(due([row({ unanswered: 3 })], noon).length, 0);
+  assert.strictEqual(due([row({ seenAt: noon - 3600000 })], noon).length, 0);
+  assert.strictEqual(due([row({ sentAt: noon - 30 * 3600000 })], noon).length, 0, 'Обычное — раз в двое суток');
+  assert.strictEqual(due([row({ sentAt: noon - 30 * 3600000, gifts: 1 })], noon)[0].message, GIFT_TEXT);
+  const marked = [];
+  const repo = { reminderRows: async () => [row(), row({ key: '2' })], markReminded: async (keys) => marked.push(...keys) };
+  const ok = async () => ({ json: async () => ({ response: [] }) });
+  assert.strictEqual(await sendReminders(repo, { key: 'k', now: noon, fetchImpl: ok }), 2);
+  assert.deepStrictEqual(marked, ['1', '2']);
+  const refused = async () => ({ json: async () => ({ error: { error_code: 15, error_msg: 'no' } }) });
+  await assert.rejects(sendReminders(repo, { key: 'k', now: noon, fetchImpl: refused }));
+  assert.strictEqual(marked.length, 2, 'Отказ VK не тратит напоминания');
 
   const later = now + server.WEEK_MS;
   const reward = await service.claimReward('2', later);

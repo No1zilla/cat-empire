@@ -1,4 +1,4 @@
-/** Нижняя панель: лавка, пропуск, колесо, двор. */
+/** Нижняя панель: лавка, пропуск, колесо, двор, игры. */
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import { label, icon, card, UI } from './kit.js';
@@ -11,7 +11,8 @@ const ITEMS = [
   { id: 'shop', label: 'Лавка', art: 'chest', badge: () => vault.piggyFull },
   { id: 'pass', label: 'Пропуск', art: 'crown', badge: () => vault.claimableCount() > 0 },
   { id: 'wheel', label: 'Колесо', art: 'gift', badge: () => !vault.wheelState().free },
-  { id: 'social', label: 'Двор', art: 'trophy', badge: () => false }
+  { id: 'social', label: 'Двор', art: 'trophy', badge: () => false },
+  { id: 'games', label: 'Игры', art: 'cards', badge: () => false }
 ];
 
 export class MetaRow extends Container {

@@ -2,7 +2,9 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { Panel, label, button, card, row, icon, UI, CONTENT_W } from './kit.js';
 import { socialApi } from '../api/social.js';
-import { PRIDE_FIRST, PRIDE_SECOND, PRIDE_COLORS, GIFT_MINUTES } from '../config/social.js';
+import { PRIDE_FIRST, PRIDE_SECOND, PRIDE_COLORS, GIFT_MINUTES, CHAT_PHRASES } from '../config/social.js';
+import { OFFERS } from '../config/shopCatalog.js';
+import { priceLabel, purchaseWithFeedback } from './RubyShopModal.js';
 import { vault } from '../game/Vault.js';
 import { coinsForMinutes } from '../game/rewards.js';
 import { getCatTexture } from '../utils/catTextures.js';
@@ -15,7 +17,7 @@ const MEMBERS_PER_PAGE = 5;
 
 export class SocialModal extends Panel {
   constructor(app, game, tab = 'cup', onClose) {
-    const ctx = { game, data: null, loading: true, visit: null, page: 0, draft: { first: 0, second: 0, emblem: 0 } };
+    const ctx = { game, data: null, loading: true, visit: null, chat: false, page: 0, draft: { first: 0, second: 0, emblem: 0 } };
     super(app, {
       title: 'ДВОР И ДРУЗЬЯ',
       tabs: [{ id: 'cup', label: 'Турнир' }, { id: 'pride', label: 'Прайд' }, { id: 'friends', label: 'Друзья' }],
@@ -94,7 +96,8 @@ function render(content, tab, panel, ctx) {
     }));
     return;
   }
-  if (tab === 'pride') renderPride(content, panel, ctx);
+  if (tab === 'pride' && ctx.chat && ctx.data.pride) renderChat(content, panel, ctx);
+  else if (tab === 'pride') renderPride(content, panel, ctx);
   else renderCup(content, panel, ctx);
 }
 
@@ -111,18 +114,29 @@ function renderCup(content, panel, ctx) {
   content.addChild(prizes);
 
   let y = 58;
+  if (vault.hasCup(data.week)) {
+    content.addChild(label('Билет турнира куплен: приз этой недели ×2', { size: 12, fill: UI.gold })).position.set(0, y);
+    y += 22;
+  } else {
+    content.addChild(button(0, y, CONTENT_W, 36, `Приз этой недели ×2 · ${priceLabel(OFFERS.cup)}`, UI.pink,
+      () => purchaseWithFeedback(panel, OFFERS.cup.id, game.economy, () => panel.refresh()), { size: 13 }));
+    y += 44;
+  }
+  // Купил на той неделе — приз за неё приходит вдвое.
+  const prize = data.lastWeek ? data.lastWeek.reward * (vault.hasCup(data.week - 1) ? 2 : 1) : 0;
   if (data.lastWeek) {
     const claim = row({
       art: 'trophy',
       title: `Прошлая неделя: ${data.lastWeek.rank}-е место`,
-      subtitle: `Приз: ${UIUtils.formatRubies(data.lastWeek.reward)}`,
+      subtitle: `Приз: ${UIUtils.formatRubies(prize)}`,
       highlight: true,
       action: {
         label: 'Забрать',
         onTap: () => act(panel, socialApi.claimReward(), async (res) => {
-          game.economy.addGems(res.reward);
+          const got = res.reward * (vault.hasCup(data.week - 1) ? 2 : 1);
+          game.economy.addGems(got);
           await storageService.persistCurrency({ gems: game.economy.gems });
-          panel.toast(`+${UIUtils.formatRubies(res.reward)}`);
+          panel.toast(`+${UIUtils.formatRubies(got)}`);
         })
       }
     });
@@ -132,7 +146,7 @@ function renderCup(content, panel, ctx) {
   }
 
   if (!data.top.length) note(content, 'Пока никого. Слей двух котов — и ты первый.', y + 10);
-  data.top.slice(0, 9).forEach((p) => {
+  data.top.slice(0, 7).forEach((p) => {
     scoreLine(content, y, `${p.rank}. ${p.me ? 'Ты' : p.name}`, UIUtils.formatNumber(p.score), p.me);
     y += 39;
   });
@@ -223,20 +237,12 @@ function renderOwnPride(content, panel, ctx) {
   sub.position.set(52, 27);
   content.addChild(sub);
 
-  let y = 52;
-  if (gifts > 0) {
-    const coins = coinsForMinutes(game.economy.incomePerSecond, GIFT_MINUTES) * gifts;
-    content.addChild(button(0, y, CONTENT_W, 38, `Забрать подарки (${gifts}): +${UIUtils.formatNumber(coins)} монет`, UI.green, () => act(
-      panel,
-      socialApi.claimGifts(),
-      async (res) => {
-        game.economy.coins += coinsForMinutes(game.economy.incomePerSecond, GIFT_MINUTES) * res.count;
-        game.economy.recalcAfterMerge();
-        game._saveToLocalStorage();
-      }
-    ), { size: 14 }));
-    y += 46;
-  }
+  content.addChild(button(CONTENT_W - 100, 4, 100, 34, '💬 Чат', UI.blue, () => {
+    ctx.chat = true;
+    panel.refresh();
+  }, { size: 13 }));
+
+  let y = giftsButton(content, panel, ctx, gifts, 52);
 
   const pages = Math.max(1, Math.ceil(pride.members.length / MEMBERS_PER_PAGE));
   ctx.page = Math.min(ctx.page, pages - 1);
@@ -278,6 +284,39 @@ function renderOwnPride(content, panel, ctx) {
   content.addChild(button(104, y, CONTENT_W - 208, 32, 'Выйти из прайда', UI.grey, () => act(panel, socialApi.leavePride()), { size: 12 }));
 }
 
+function giftsButton(content, panel, ctx, gifts, y) {
+  if (!gifts) return y;
+  const { game } = ctx;
+  const coins = coinsForMinutes(game.economy.incomePerSecond, GIFT_MINUTES) * gifts;
+  content.addChild(button(0, y, CONTENT_W, 38, `Забрать подарки (${gifts}): +${UIUtils.formatNumber(coins)} монет`, UI.green, () => act(
+    panel,
+    socialApi.claimGifts(),
+    async (res) => {
+      game.economy.coins += coinsForMinutes(game.economy.incomePerSecond, GIFT_MINUTES) * res.count;
+      game.economy.recalcAfterMerge();
+      game._saveToLocalStorage();
+    }
+  ), { size: 14 }));
+  return y + 46;
+}
+
+/** Только готовые фразы: свободный текст пришлось бы модерировать. */
+function renderChat(content, panel, ctx) {
+  const lines = ctx.data.pride.chat || [];
+  if (!lines.length) note(content, 'Тихо. Скажи что-нибудь первым.', 20);
+  lines.forEach((m, i) => scoreLine(content, i * 37, `${m.me ? 'Ты' : m.name}: ${CHAT_PHRASES[m.phrase] || ''}`, '', m.me));
+  const top = 8 * 37 + 8;
+  const w = (CONTENT_W - 6) / 2;
+  CHAT_PHRASES.forEach((text, i) => {
+    content.addChild(button((i % 2) * (w + 6), top + Math.floor(i / 2) * 40, w, 34, text, UI.grey,
+      () => act(panel, socialApi.say(i)), { size: 11 }));
+  });
+  content.addChild(button(90, top + 168, CONTENT_W - 180, 34, 'К прайду', UI.blue, () => {
+    ctx.chat = false;
+    panel.refresh();
+  }, { size: 13 }));
+}
+
 function renderVisit(content, panel, ctx) {
   const { visit } = ctx;
   const head = label(`В гостях: ${visit.name} · лучший кот ур. ${visit.level}`, { size: 14, fill: UI.gold });
@@ -309,22 +348,32 @@ function renderVisit(content, panel, ctx) {
 function renderFriends(content, panel, ctx) {
   const platform = getPlatform();
   const { game } = ctx;
-  let y = 0;
-  const add = (art, title, subtitle, action, onTap) => {
-    const line = row({ art, title, subtitle, action: { label: action, color: UI.blue, onTap } });
+  const vk = platform.id === 'vk';
+  let y = giftsButton(content, panel, ctx, ctx.data?.gifts || 0, 0);
+  const add = (art, title, subtitle, action, onTap, disabled = false) => {
+    const line = row({ art, title, subtitle, h: 58, action: { label: action, color: UI.blue, onTap, disabled } });
     line.position.set(0, y);
     content.addChild(line);
-    y += 74;
+    y += 64;
   };
 
-  if (platform.id === 'vk') {
+  if (vk) {
+    add('gift', 'Подарить друзьям', 'до 10 подарков в день', 'Выбрать', async () => {
+      const picked = await platform.pickFriends();
+      if (!picked.success) return panel.toast('Доступно внутри VK');
+      if (!picked.ids.length) return;
+      const res = await socialApi.friendGift(picked.ids);
+      if (!res) panel.toast('Нет связи с сервером');
+      else panel.toast(res.ok ? `Подарков отправлено: ${res.count}` : 'Сегодня уже дарил');
+      if (res?.ok) eventTracker.track('friend_gift_sent', { count: res.count });
+    });
     add('trophy', 'Топ друзей', 'кто из друзей дальше ушёл', 'Открыть', async () => {
       const res = await platform.showFriendsTop(game.maxCatLevel);
       if (!res.success) panel.toast('Доступно внутри VK');
     });
   }
-  add('gift', 'Позвать друга', 'награда за приглашение раз в день', 'Позвать', () => game.inviteFriends());
-  add('crown', platform.id === 'vk' ? 'История ВКонтакте' : 'Поделиться', `покажи кота ${game.maxCatLevel} уровня`, 'Показать', async () => {
+  add('crown', 'Позвать друга', 'награда за приглашение раз в день', 'Позвать', () => game.inviteFriends());
+  add('cards', vk ? 'История ВКонтакте' : 'Поделиться', `покажи кота ${game.maxCatLevel} уровня`, 'Показать', async () => {
     const res = await platform.shareStory(game.maxCatLevel);
     if (!res.success) panel.toast('Доступно внутри VK');
     else eventTracker.trackShareTriggered('story');
@@ -332,9 +381,17 @@ function renderFriends(content, panel, ctx) {
   if (platform.capabilities.community) {
     add('clan', 'Паблик «Двор империи»', 'новости и акции · +5 рубинов раз', 'Вступить', () => game.joinCourt());
   }
-  const pic = icon('clan', 120);
-  pic.position.set(CONTENT_W / 2, y + 80);
-  content.addChild(pic);
+  if (vk) {
+    const on = vault.data.notify === 'on';
+    add('coin', 'Напоминания', 'о подарках и накопленном, не чаще раза в день', on ? 'Включены' : 'Включить', async () => {
+      if (!(await game.enableReminders())) panel.toast('Доступно внутри VK');
+      panel.refresh();
+    }, on);
+    add('chest', 'В избранное', 'чтобы не потерять игру', 'Добавить', async () => {
+      const res = await platform.addToFavorites();
+      panel.toast(res.success ? 'Добавлено' : 'Доступно внутри VK');
+    });
+  }
 }
 
 export default SocialModal;

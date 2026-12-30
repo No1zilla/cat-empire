@@ -32,6 +32,9 @@ router.post('/pride/create', handle((key, req) => service.createPride(key, req.b
 router.post('/pride/join', handle((key, req) => service.joinPride(key, req.body || {})));
 router.post('/pride/leave', handle((key) => service.leavePride(key)));
 router.post('/gift', handle((key, req) => service.sendGift(key, req.body || {})));
+router.post('/friends/gift', handle((key, req) => service.sendFriendGifts(key, req.body || {})));
+router.post('/chat', handle((key, req) => service.say(key, req.body || {})));
+router.post('/reminders', handle((key, req) => service.reminders(key, req.body || {})));
 router.post('/gifts/claim', handle((key) => service.claimGifts(key)));
 router.post('/reward/claim', handle((key) => service.claimReward(key)));
 

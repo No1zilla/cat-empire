@@ -4,8 +4,9 @@ import { PASS_TIERS, XP_PER_TIER } from '../../src/config/season.js';
 import { WHEEL, spinWheel } from '../../src/config/rewards.js';
 import { getPaymentRubyPack } from '../../server/src/utils/vkPayments.js';
 import { STARS_CATALOG } from '../../server/src/utils/starsCatalog.js';
-import { VaultService, mergeVaults, PIGGY_CAP, CLOUD_KEY } from '../../src/game/Vault.js';
+import { VaultService, mergeVaults, PIGGY_CAP, CLOUD_KEY, NO_ADS_PER_DAY } from '../../src/game/Vault.js';
 import { buyProduct } from '../../src/game/purchase.js';
+import { watchAd } from '../../src/game/rewards.js';
 import { EmpireMetaService } from '../../src/game/EmpireMeta.js';
 import { IncomeBoosterService } from '../../src/game/IncomeBooster.js';
 
@@ -148,6 +149,29 @@ export async function runShopTests() {
     assert.strictEqual(await vault.push(), true);
     assert.strictEqual(cloud.data[CLOUD_KEY].perm.auto, true);
     assert.strictEqual(cloud.data[CLOUD_KEY].perm.x2, true);
+  }
+
+  {
+    const { deps, economy, vault } = setup();
+    const day = await buyProduct('deal_day', { ...deps, platform: pays() });
+    assert.strictEqual(day.status, 'ok');
+    assert.strictEqual(economy.gems, 200);
+    assert.strictEqual(vault.ticketsLeft(), 10, 'К бесплатным билетам добавились купленные');
+    assert.strictEqual((await buyProduct('deal_day', { ...deps, platform: pays() })).status, 'owned', 'Сделка дня раз в день');
+
+    assert.strictEqual((await buyProduct('deck_royal', { ...deps, platform: pays() })).status, 'ok');
+    assert.strictEqual(vault.gamesState().back, 'royal');
+    assert.strictEqual((await buyProduct('cup_ticket', { ...deps, platform: pays() })).status, 'ok');
+    assert.strictEqual((await buyProduct('cup_ticket', { ...deps, platform: pays() })).status, 'owned');
+
+    assert.strictEqual((await buyProduct('perm_noads', { ...deps, platform: pays() })).status, 'ok');
+    assert.deepStrictEqual(await watchAd(vault), { success: true, format: 'noads' }, 'Награда без ролика');
+    for (let i = 1; i < NO_ADS_PER_DAY; i++) assert.strictEqual(vault.takeAdReward(), true);
+    assert.strictEqual((await watchAd(vault)).reason, 'noads_daily_limit', 'Без рекламы, но не без предела');
+    const both = mergeVaults(vault.data, {});
+    assert.strictEqual(both.perm.noads, true);
+    assert.strictEqual(both.days.ads, NO_ADS_PER_DAY);
+    assert.strictEqual(both.cups.length, 1);
   }
 
   const merged = mergeVaults({ piggy: { amount: 150, opens: 0 } }, { piggy: { amount: 3, opens: 1 } });

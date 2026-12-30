@@ -5,6 +5,8 @@ import { getPlatform } from '../platform/index.js';
 import { isAdUserClosed } from '../api/vkAds.js';
 import { eventTracker } from '../analytics/EventTracker.js';
 import { grantOfflineCoins, persistOfflineClaim, resolveOfflinePayout } from '../game/offlineClaim.js';
+import { watchAd } from '../game/rewards.js';
+import { vault } from '../game/Vault.js';
 
 /**
  * TASK-058: Модальное окно Офлайн-Дохода «⏰ С Возвращением!» с возможностью удваивания/утраивания за VK Ads
@@ -141,7 +143,7 @@ export class OfflineEarningsModal extends Container {
       modalY + 192,
       btnW,
       btnH,
-      `🎬 ЗАБРАТЬ x3 (${formattedTriple} 💰)`,
+      `${vault.has('noads') ? '✨' : '🎬'} ЗАБРАТЬ x3 (${formattedTriple} 💰)`,
       0x2ecc71,
       async () => {
         await this._handleClaim(true);
@@ -197,7 +199,7 @@ export class OfflineEarningsModal extends Container {
       if (hasBridge) {
         this._setStatus('Ищем рекламу…');
         eventTracker.trackAdRequested('offline_bonus');
-        const adRes = await getPlatform().showRewardedAd();
+        const adRes = await watchAd();
         if (adRes && adRes.success) {
           eventTracker.trackAdShown('offline_bonus', false);
           eventTracker.trackAdCompleted('offline_bonus', 0);

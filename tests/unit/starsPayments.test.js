@@ -55,7 +55,7 @@ export async function runStarsPaymentsTests() {
     assert.ok(item.stars > 0, `${item.id}: цена в звёздах должна быть положительной`);
     // Вечные улучшения и пропуск рубинов не несут — их выдаёт клиентский сейф.
     const product = getProduct(item.id);
-    assert.ok(item.rubies > 0 || product.perm || product.pass, `${item.id}: покупка должна что-то давать`);
+    assert.ok(item.rubies > 0 || product.perm || product.pass || product.back || product.cup, `${item.id}: покупка должна что-то давать`);
   });
 
   // --- Успешная оплата выдаёт ровно то, что записано в каталоге ---

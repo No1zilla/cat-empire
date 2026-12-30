@@ -161,6 +161,8 @@ export class Grid extends Container {
         this.removeChild(cat);
       }
       this.slots[slotIndex] = null;
+      // Без destroy() покачивание убранного кота крутится вечно: игра тупит тем сильнее, чем дольше играют.
+      cat.destroy({ children: true });
     }
     this.updateBoardGlow();
     this.updateMatchingPairHighlights();
@@ -217,7 +219,7 @@ export class Grid extends Container {
       // Сразу над ячейками (рама и ячейки — два слоя), под котами.
       this.addChildAt(this._pairGlowContainer, Math.min(2, this.children.length));
     }
-    this._pairGlowContainer.removeChildren();
+    this._pairGlowContainer.removeChildren().forEach((c) => c.destroy());
 
     const levelCounts = {};
     for (let i = 0; i < 25; i++) {

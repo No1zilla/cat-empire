@@ -8,6 +8,8 @@ import { eventTracker } from '../analytics/EventTracker.js';
 import { DesktopRewardModal } from './DesktopRewardModal.js';
 import { isDesktopVK } from '../services/PlatformService.js';
 import { storageService } from '../services/StorageService.js';
+import { watchAd } from '../game/rewards.js';
+import { vault } from '../game/Vault.js';
 
 /**
  * Всплывающее модальное окно с полноценным 60 FPS анимированным рекламным видеоплеером VK
@@ -55,7 +57,7 @@ export class AdModal extends Container {
     // TASK-110: спрашиваем платформу, а не ищем window.vkBridge. В VK за этим
     // нативная реклама, в Telegram будет Adsgram — модалка про это знать не должна.
     const platform = getPlatform();
-    const mode = resolveAdMode(platform);
+    const mode = vault.has('noads') ? 'native' : resolveAdMode(platform);
     if (mode === 'native') {
       this._drawAdLoadingHint();
       this._startPlatformAd();
@@ -137,7 +139,7 @@ export class AdModal extends Container {
   async _startPlatformAd() {
     console.log('🎬 Запуск рекламы платформы...');
     try {
-      const realAdRes = await getPlatform().showRewardedAd();
+      const realAdRes = await watchAd();
       if (this._isClosed) return;
 
       if (realAdRes && realAdRes.success) {

@@ -40,6 +40,9 @@ export const socialApi = {
   leavePride: () => request('/pride/leave', {}),
   gift: (to) => request('/gift', { to }),
   claimGifts: () => request('/gifts/claim', {}),
+  friendGift: (to) => request('/friends/gift', { to }),
+  say: (phrase) => request('/chat', { phrase }),
+  reminders: (enabled) => request('/reminders', { enabled }),
   claimReward: () => request('/reward/claim', {})
 };
 

@@ -117,6 +117,40 @@ export function createSocialRepo(pool) {
       const { rowCount } = await q('UPDATE pride_gifts SET claimed = TRUE WHERE to_key = $1 AND NOT claimed', [key]);
       return rowCount;
     },
+    async addMessage(prideId, key, phrase, now) {
+      await q('INSERT INTO pride_messages (pride_id, user_key, phrase, created_at) VALUES ($1, $2, $3, $4)', [prideId, key, phrase, now]);
+    },
+    async messages(prideId, limit) {
+      const { rows } = await q(
+        `SELECT m.user_key AS key, m.phrase, u.first_name AS "firstName"
+         FROM pride_messages m LEFT JOIN users u ON u.vk_id = m.user_key
+         WHERE m.pride_id = $1 ORDER BY m.id DESC LIMIT $2`,
+        [prideId, limit]
+      );
+      return rows.reverse();
+    },
+    async lastMessageAt(key) {
+      const row = await one('SELECT MAX(created_at) AS at FROM pride_messages WHERE user_key = $1', [key]);
+      return row && row.at ? Number(row.at) : 0;
+    },
+    async setReminder(key, enabled, now) {
+      await q(
+        `INSERT INTO reminders (user_key, enabled, seen_at) VALUES ($1, $2, $3)
+         ON CONFLICT (user_key) DO UPDATE SET enabled = $2, seen_at = $3, unanswered = 0`,
+        [key, enabled, now]
+      );
+    },
+    async reminderRows() {
+      const { rows } = await q(
+        `SELECT r.user_key AS key, r.seen_at AS "seenAt", r.sent_at AS "sentAt", r.unanswered, r.total,
+                (SELECT COUNT(*) FROM pride_gifts g WHERE g.to_key = r.user_key AND NOT g.claimed)::int AS gifts
+         FROM reminders r WHERE r.enabled AND r.unanswered < 3 AND r.user_key NOT LIKE '%:%'`
+      );
+      return rows.map((r) => ({ ...r, seenAt: Number(r.seenAt), sentAt: Number(r.sentAt) }));
+    },
+    async markReminded(keys, now) {
+      await q('UPDATE reminders SET sent_at = $2, unanswered = unanswered + 1, total = total + 1 WHERE user_key = ANY($1)', [keys, now]);
+    },
     async hasClaim(week, key) {
       return Boolean(await one('SELECT 1 AS x FROM tournament_claims WHERE week = $1 AND user_key = $2', [week, key]));
     },

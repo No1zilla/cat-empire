@@ -3,7 +3,8 @@
  * поэтому правила проверяются корневыми тестами без базы.
  */
 import {
-  weekId, weekStart, WEEK_MS, prideName, emblemIndex, PRIDE_LIMIT, clampScore, tournamentReward
+  weekId, weekStart, WEEK_MS, prideName, emblemIndex, PRIDE_LIMIT, clampScore, tournamentReward,
+  CHAT_PHRASES, CHAT_PAUSE_MS, FRIEND_GIFTS_PER_DAY
 } from '../utils/social.js';
 
 const day = (now) => new Date(now + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -32,10 +33,11 @@ export function createSocialService(repo) {
     let pride = null;
     if (prideId) {
       const info = await repo.pride(prideId);
-      const [members, sent, rank] = await Promise.all([
+      const [members, sent, rank, chat] = await Promise.all([
         repo.members(prideId, week),
         repo.giftsSent(key, day(now)),
-        repo.prideRank(week, prideId)
+        repo.prideRank(week, prideId),
+        repo.messages(prideId, 8)
       ]);
       if (info) {
         pride = {
@@ -43,6 +45,7 @@ export function createSocialService(repo) {
           name: info.name,
           emblem: info.emblem,
           rank,
+          chat: chat.map((m) => ({ name: m.firstName || 'Игрок', phrase: m.phrase, me: m.key === key })),
           total: members.reduce((sum, m) => sum + (Number(m.score) || 0), 0),
           members: members
             .map((m) => ({ ...person(m), me: m.key === key, gifted: sent.includes(m.key) }))
@@ -110,6 +113,35 @@ export function createSocialService(repo) {
       }
       const saved = await repo.addGift(key, String(to), day(now));
       return saved ? { ok: true } : { ok: false, reason: 'already_sent' };
+    },
+
+    /** Подарок друзьям из VK, не обязательно из прайда. Не больше десяти в день. */
+    async sendFriendGifts(key, { to }, now = Date.now()) {
+      const ids = [...new Set((Array.isArray(to) ? to : []).map(String))]
+        .filter((id) => /^[0-9]{1,15}$/.test(id) && id !== key);
+      const already = await repo.giftsSent(key, day(now));
+      let count = 0;
+      for (const id of ids) {
+        if (already.length + count >= FRIEND_GIFTS_PER_DAY) break;
+        if (await repo.addGift(key, id, day(now))) count += 1;
+      }
+      return count ? { ok: true, count } : { ok: false, reason: 'already_sent' };
+    },
+
+    async say(key, { phrase }, now = Date.now()) {
+      const n = Number(phrase);
+      if (!Number.isInteger(n) || !CHAT_PHRASES[n]) return { ok: false, reason: 'bad_phrase' };
+      const prideId = await repo.prideOf(key);
+      if (!prideId) return { ok: false, reason: 'not_in_pride' };
+      if (now - (await repo.lastMessageAt(key)) < CHAT_PAUSE_MS) return { ok: false, reason: 'too_fast' };
+      await repo.addMessage(prideId, key, n, now);
+      return { ok: true };
+    },
+
+    /** Игрок разрешил напоминания или зашёл в игру — счётчик безответных обнуляется. */
+    async reminders(key, { enabled }, now = Date.now()) {
+      await repo.setReminder(key, Boolean(enabled), now);
+      return { ok: true };
     },
 
     async claimGifts(key) {

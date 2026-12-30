@@ -11,6 +11,7 @@ import { incomeBoosterService } from './IncomeBooster.js';
 import { getPlatform } from '../platform/index.js';
 import { PASS_TIERS, SEASON_MS, tierForXp } from '../config/season.js';
 import { weekId } from '../config/week.js';
+import { FREE_TICKETS_PER_DAY } from '../config/minigames.js';
 
 const LOCAL_KEY = 'cat_empire_vault_v1';
 export const CLOUD_KEY = 'cat_empire_vault';
@@ -18,7 +19,7 @@ export const PIGGY_CAP = 150;
 
 const fresh = () => ({
   v: 1,
-  perm: { x2: false, auto: false, offline: false },
+  perm: { x2: false, auto: false, offline: false, noads: false },
   pass: { season: '', until: 0, xp: 0, premium: false, free: [], paid: [] },
   piggy: { amount: 0, opens: 0 },
   wheel: { date: '', free: false, paid: 0 },
@@ -27,8 +28,16 @@ const fresh = () => ({
   week: { id: 0, score: 0 },
   starter: false,
   edict: 0,
-  booster: 0
+  booster: 0,
+  // Билеты в косынку и дурака. bought и spent только растут — так слияние не возвращает потраченное.
+  games: { date: '', free: 0, bought: 0, spent: 0, backs: [], back: '' },
+  // first — день первого запуска; daily — когда куплена сделка дня; ads — награды «без рекламы» за день.
+  days: { first: '', daily: '', adDay: '', ads: 0 },
+  cups: [],
+  notify: ''
 });
+
+export const NO_ADS_PER_DAY = 10;
 
 function memoryStorage() {
   const map = {};
@@ -48,7 +57,10 @@ function shape(raw) {
     pass: { ...base.pass, ...(raw.pass || {}) },
     piggy: { ...base.piggy, ...(raw.piggy || {}) },
     wheel: { ...base.wheel, ...(raw.wheel || {}) },
-    week: { ...base.week, ...(raw.week || {}) }
+    week: { ...base.week, ...(raw.week || {}) },
+    games: { ...base.games, ...(raw.games || {}) },
+    days: { ...base.days, ...(raw.days || {}) },
+    cups: raw.cups || []
   };
 }
 
@@ -83,12 +95,31 @@ export function mergeVaults(a, b) {
   let week = x.week.id >= y.week.id ? x.week : y.week;
   if (x.week.id === y.week.id) week = { id: x.week.id, score: Math.max(x.week.score, y.week.score) };
 
+  const newer = x.games.date >= y.games.date ? x.games : y.games;
+  const games = {
+    date: newer.date,
+    free: x.games.date === y.games.date ? Math.max(x.games.free, y.games.free) : newer.free,
+    bought: Math.max(x.games.bought, y.games.bought),
+    spent: Math.max(x.games.spent, y.games.spent),
+    backs: [...new Set([...x.games.backs, ...y.games.backs])],
+    back: x.games.back || y.games.back
+  };
+
+  const later = x.days.adDay >= y.days.adDay ? x.days : y.days;
+  const days = {
+    first: [x.days.first, y.days.first].filter(Boolean).sort()[0] || '',
+    daily: x.days.daily > y.days.daily ? x.days.daily : y.days.daily,
+    adDay: later.adDay,
+    ads: x.days.adDay === y.days.adDay ? Math.max(x.days.ads, y.days.ads) : later.ads
+  };
+
   return {
     v: 1,
     perm: {
       x2: Boolean(x.perm.x2 || y.perm.x2),
       auto: Boolean(x.perm.auto || y.perm.auto),
-      offline: Boolean(x.perm.offline || y.perm.offline)
+      offline: Boolean(x.perm.offline || y.perm.offline),
+      noads: Boolean(x.perm.noads || y.perm.noads)
     },
     pass,
     piggy,
@@ -98,7 +129,11 @@ export function mergeVaults(a, b) {
     week,
     starter: Boolean(x.starter || y.starter),
     edict: Math.max(x.edict || 0, y.edict || 0),
-    booster: Math.max(x.booster || 0, y.booster || 0)
+    booster: Math.max(x.booster || 0, y.booster || 0),
+    games,
+    days,
+    cups: union(x.cups, y.cups),
+    notify: [x.notify, y.notify].includes('on') ? 'on' : x.notify || y.notify || ''
   };
 }
 
@@ -273,6 +308,94 @@ export class VaultService {
     this.data.inviteDate = today;
     this._touch();
     return true;
+  }
+
+  gamesState(now = Date.now()) {
+    const today = getLocalDateKey(now);
+    const games = this.data.games;
+    if (games.date !== today) {
+      games.date = today;
+      games.free = 0;
+    }
+    return games;
+  }
+
+  ticketsLeft(now = Date.now()) {
+    const games = this.gamesState(now);
+    return Math.max(0, FREE_TICKETS_PER_DAY - games.free) + Math.max(0, games.bought - games.spent);
+  }
+
+  /** Сначала сгорают бесплатные билеты, потом купленные. */
+  useTicket(now = Date.now()) {
+    if (!this.ticketsLeft(now)) return false;
+    const games = this.gamesState(now);
+    if (games.free < FREE_TICKETS_PER_DAY) games.free += 1;
+    else games.spent += 1;
+    this._touch();
+    return true;
+  }
+
+  addTickets(count) {
+    this.data.games.bought += count;
+    this._touch();
+  }
+
+  ownsBack(id) {
+    return !id || this.data.games.backs.includes(id);
+  }
+
+  setBack(id) {
+    if (!this.data.games.backs.includes(id) && id) this.data.games.backs.push(id);
+    this.data.games.back = id;
+    this._touch();
+  }
+
+  dailyBought(now = Date.now()) {
+    return this.data.days.daily === getLocalDateKey(now);
+  }
+
+  markDaily(now = Date.now()) {
+    this.data.days.daily = getLocalDateKey(now);
+    this._touch();
+  }
+
+  /** «Без рекламы» отдаёт награду сразу, но не бесконечно — иначе это кран рубинов. */
+  takeAdReward(now = Date.now()) {
+    const today = getLocalDateKey(now);
+    const days = this.data.days;
+    if (days.adDay !== today) {
+      days.adDay = today;
+      days.ads = 0;
+    }
+    if (days.ads >= NO_ADS_PER_DAY) return false;
+    days.ads += 1;
+    this._touch();
+    return true;
+  }
+
+  hasCup(week) {
+    return this.data.cups.includes(week);
+  }
+
+  buyCup(now = Date.now()) {
+    const week = weekId(now);
+    if (!this.data.cups.includes(week)) this.data.cups.push(week);
+    this._touch();
+  }
+
+  /** true начиная со второго дня игры: в первый раз ничего лишнего не спрашиваем. */
+  returning(now = Date.now()) {
+    const today = getLocalDateKey(now);
+    if (!this.data.days.first) {
+      this.data.days.first = today;
+      this._touch();
+    }
+    return this.data.days.first !== today;
+  }
+
+  setNotify(state) {
+    this.data.notify = state;
+    this._touch();
   }
 
   weekScore(now = Date.now()) {

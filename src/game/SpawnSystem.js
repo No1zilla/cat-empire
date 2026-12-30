@@ -34,7 +34,7 @@ export class SpawnSystem extends Container {
     const formattedCost = UIUtils.formatNumber(cost);
 
     if (this._subText) {
-      this._subText.removeChildren();
+      this._subText.removeChildren().forEach((c) => c.destroy({ children: true }));
       this._subText.text = `${formattedCost} `;
 
       const coinIcon = UIUtils.createCoinIcon(6);
