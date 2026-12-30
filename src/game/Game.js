@@ -51,6 +51,14 @@ import { empireMeta } from './EmpireMeta.js';
 import { shouldRevealMidgameChrome, shouldOfferDailyNow, shouldSkipBootMenu } from './firstSession.js';
 import { setCatWorld } from '../utils/catVisuals.js';
 import { VK_GROUP_ID } from '../config/vkCommunity.js';
+import { vault } from './Vault.js';
+import { EventsModal } from '../ui/EventsModal.js';
+import { SocialModal } from '../ui/SocialModal.js';
+import { MetaRow, META_ROW_H, META_ROW_BOTTOM } from '../ui/MetaRow.js';
+import { openOffer } from '../ui/OfferModal.js';
+import { OFFERS } from '../config/shopCatalog.js';
+import { socialApi } from '../api/social.js';
+import { setBackdropWorld } from '../ui/Backdrop.js';
 // TASK-042: все сохранения через storageService (VK Storage + DB + localStorage)
 
 // Главный класс игры (3 яркие сочные кнопки + 📖 Котопедия + Главное Меню п. 4.2.10)
@@ -105,6 +113,18 @@ export class Game {
     let gridToImport         = progress.gridState;
 
     this.maxCatLevel = startMaxCatLevel;
+
+    // Купленное навсегда нужно до первого расчёта дохода. Облако молчит дольше
+    // трёх секунд — играем с локальной копией и применяем, когда ответит.
+    const vaultLoad = vault.pull().catch(() => false);
+    await Promise.race([vaultLoad, new Promise((resolve) => setTimeout(resolve, 3000))]);
+    // Опоздавший ответ облака только обновляет экран: сохранять во время загрузки нельзя.
+    vaultLoad.then(() => {
+      if (!this.economy) return;
+      this._applyIncomeBuffs();
+      if (this.autoMergeButton) this.autoMergeButton.updateLabel();
+      if (this.metaRow) this.metaRow.refresh();
+    });
 
     // 1. Единый центральный контейнер игры для 100% идеального центрирования на всех экранах (ПК VK, мобы, планшеты)
     this.gameContainer = new Container();
@@ -168,8 +188,7 @@ export class Game {
     // 5. Экономика
     this.economy = new Economy(this.grid);
     this.economy.onUpdate = (coins, gems, ips) => {
-      const wantX2 = incomeBoosterService.isActive() || empireMeta.isEdictActive() ? 2 : 1;
-      if (this.economy.incomeMultiplier !== wantX2 || this.economy.mintPercent !== empireMeta.mint) {
+      if (this.economy.incomeMultiplier !== this._wantedMultiplier() || this.economy.mintPercent !== empireMeta.mint) {
         this._applyIncomeBuffs();
       }
       if (this.hud) this.hud.update(coins, gems, ips);
@@ -178,6 +197,7 @@ export class Game {
     };
     this.economy.setBalance(startCoins, startGems, startTotalCatsBought, startTotalMerges);
     setCatWorld(empireMeta.worldIndex);
+    setBackdropWorld(empireMeta.worldIndex);
     this._applyIncomeBuffs();
     this.economy.startTicker();
 
@@ -271,14 +291,14 @@ export class Game {
       if (this.autoMergeSystem) {
         count = await this.autoMergeSystem.runAutoMerge();
       }
-      eventTracker.trackAutoMergeTriggered(5, count);
+      eventTracker.trackAutoMergeTriggered(vault.has('auto') ? 0 : 5, count);
       dailyQuestsService.progress('auto_merge', 1);
       if (this.fillAllButton) this.fillAllButton.updateLabel();
       this._saveToLocalStorage();
       return count;
     }, () => {
       this.showRubyShop('auto_merge_no_rubies');
-    });
+    }, () => this.showRescueOffer());
 
     this.actionRow = new ActionRow({
       buy: this.spawnSystem,
@@ -297,6 +317,15 @@ export class Game {
     this.liveOpsRow.x = ACTION_ROW_MARGIN;
     this.liveOpsRow.zIndex = 10;
     this.gameContainer.addChild(this.liveOpsRow);
+
+    this.metaRow = new MetaRow({
+      shop: () => this.showRubyShop('meta_row'),
+      pass: () => this.showEvents('pass'),
+      wheel: () => this.showEvents('wheel'),
+      social: () => this.showSocial('cup')
+    });
+    this.metaRow.zIndex = 95;
+    this.gameContainer.addChild(this.metaRow);
 
     // 7. Панель «📖 Котопедия» прямо на главном экране под кнопками управления
     this.catDeck = new CatDeck(this.app, this.maxCatLevel, (level, isUnlocked) => {
@@ -327,6 +356,7 @@ export class Game {
       const combo = (this.dragSystem && this.dragSystem._comboCount) || 1;
       eventBus.emit('CATS_MERGED', { level: newLevel, combo });
       dailyQuestsService.progress('merge', 1);
+      this._countMergeForMeta();
       eventTracker.trackManualMerge(newLevel - 1, newLevel);
       // Один раз за установку: время до первого самостоятельного слияния
       try {
@@ -437,12 +467,14 @@ export class Game {
     const now = Date.now();
     let offlineSeconds = 0;
     if (lastTimestamp > 0 && now > lastTimestamp) {
-      offlineSeconds = Math.min(28800, Math.floor((now - lastTimestamp) / 1000));
+      // «Ночная стража»: сутки вместо восьми часов и полный доход вместо половины.
+      const cap = vault.has('offline') ? 86400 : 28800;
+      offlineSeconds = Math.min(cap, Math.floor((now - lastTimestamp) / 1000));
     }
     try { localStorage.setItem('cat_empire_last_timestamp', String(now)); } catch (e) {}
 
     const ips = this.economy ? this.economy.incomePerSecond : 0;
-    const baseOfflineCoins = Math.round(offlineSeconds * ips * 0.5);
+    const baseOfflineCoins = Math.round(offlineSeconds * ips * (vault.has('offline') ? 1 : 0.5));
     const offlineMinutes = Math.floor(offlineSeconds / 60);
 
     this._runBootHooks = () => {
@@ -503,11 +535,36 @@ export class Game {
     this._autoSaveInterval = setInterval(async () => {
       try {
         await this._syncToCloud();
+        this._submitScore();
         console.log('🔄 Авто-сохранение (VK Storage + DB + localStorage) выполнено');
       } catch (e) {
         console.error('Ошибка авто-сохранения:', e);
       }
     }, 30000);
+  }
+
+  _wantedMultiplier() {
+    const timed = incomeBoosterService.isActive() || empireMeta.isEdictActive() ? 2 : 1;
+    return timed * (vault.has('x2') ? 2 : 1);
+  }
+
+  /** Слияние двигает пропуск, копилку и турнир. */
+  _countMergeForMeta() {
+    const wasFull = vault.piggyFull;
+    vault.addXp(1);
+    vault.feedPiggy(1);
+    vault.addWeekScore(1);
+    if (!wasFull && vault.piggyFull) {
+      UIUtils.showToast(this.app.stage, 'Копилка полна! Загляни в лавку');
+    }
+  }
+
+  async _submitScore() {
+    const week = vault.weekScore();
+    const key = `${week.id}:${week.score}`;
+    if (!week.score || key === this._sentScore) return;
+    const res = await socialApi.score(week.id, week.score);
+    if (res && res.ok) this._sentScore = key;
   }
 
   // TASK-042: Единая точка сохранения во все хранилища
@@ -755,14 +812,18 @@ export class Game {
       this.liveOpsRow.y = opsY;
     }
     const opsH = this.liveOpsRow && this.liveOpsRow.visibleHeight ? this.liveOpsRow.visibleHeight : 0;
+    const navY = CONFIG.GAME_HEIGHT - META_ROW_H - META_ROW_BOTTOM;
+    if (this.metaRow) this.metaRow.y = navY;
     if (this.catDeck) {
       const frame = catDeckFrame({
         buttonRowY: y,
         actionBtnH: ACTION_BTN_H,
         liveOpsH: opsH,
-        gameHeight: CONFIG.GAME_HEIGHT,
+        gameHeight: navY,
         minDeckH: CAT_DECK_H
       });
+      // На коротком экране колода не влезает над панелью — она есть в Котопедии из шапки.
+      this.catDeck.visible = navY - frame.y >= CAT_DECK_H;
       this.catDeck.y = frame.y;
       if (typeof this.catDeck.setDeckHeight === 'function') {
         this.catDeck.setDeckHeight(frame.h);
@@ -794,15 +855,44 @@ export class Game {
     this.showDailyRewards();
   }
 
-  showRubyShop(source = 'unknown') {
-    const modal = new RubyShopModal(this.app, this.economy, () => {
-      this._applyIncomeBuffs();
-      this._saveToLocalStorage();
-      if (this.liveOpsRow) this.liveOpsRow._tick();
-      this._layoutChrome();
-    }, source);
+  showRubyShop(source = 'unknown', tab) {
+    const modal = new RubyShopModal(
+      this.app, this.economy, () => this._refreshAfterPurchase(), source, this, tab
+    );
     modal.zIndex = 9999999;
     this.app.stage.addChild(modal);
+  }
+
+  _refreshAfterPurchase() {
+    if (!this.economy) return;
+    this._applyIncomeBuffs();
+    this._saveToLocalStorage();
+    if (this.autoMergeButton) this.autoMergeButton.updateLabel();
+    if (this.metaRow) this.metaRow.refresh();
+    if (this.liveOpsRow) this.liveOpsRow._tick();
+    this._layoutChrome();
+  }
+
+  showEvents(tab = 'pass') {
+    const modal = new EventsModal(this.app, this, tab, () => this._refreshAfterPurchase());
+    this.app.stage.addChild(modal);
+  }
+
+  showSocial(tab = 'cup') {
+    const modal = new SocialModal(this.app, this, tab, () => this._refreshAfterPurchase());
+    this.app.stage.addChild(modal);
+  }
+
+  /** Не хватило рубинов: раз в день выгодный набор, дальше обычный выбор. */
+  showRescueOffer() {
+    if (!vault.rescueAvailable()) return false;
+    vault.markRescueShown();
+    openOffer(this.app, this.economy, OFFERS.rescue, {
+      reason: 'Не хватает рубинов на слияние',
+      onGranted: () => this._refreshAfterPurchase(),
+      onMore: () => this.showRubyShop('auto_merge_no_rubies')
+    });
+    return true;
   }
 
   showStarterTribute() {
@@ -826,9 +916,8 @@ export class Game {
 
   _applyIncomeBuffs() {
     if (!this.economy) return;
-    const x2 = incomeBoosterService.isActive() || empireMeta.isEdictActive() ? 2 : 1;
     this.economy.setMintPercent(empireMeta.mint);
-    this.economy.setIncomeMultiplier(x2);
+    this.economy.setIncomeMultiplier(this._wantedMultiplier());
     if (this.hud) this.hud.update(this.economy.coins, this.economy.gems, this.economy.incomePerSecond);
   }
 
@@ -839,6 +928,7 @@ export class Game {
     const overlay = new WorldFlightOverlay(this.app, nextIndex, () => {
       empireMeta.flyToNextWorld(this.maxCatLevel);
       setCatWorld(empireMeta.worldIndex);
+      setBackdropWorld(empireMeta.worldIndex);
       const spawnLevel = BALANCE.getSpawnCatLevel(1, empireMeta.mint);
       if (this.grid) {
         this.grid.importState([
@@ -910,6 +1000,11 @@ export class Game {
     const vk = getPlatform();
     const result = await vk.invite();
     if (result && result.success && !result.simulated) {
+      // Раз в день: иначе окно приглашения становится бесплатным краном рубинов.
+      if (!vault.takeInviteReward()) {
+        UIUtils.showToast(this.app.stage, '🤝 Приглашение отправлено');
+        return;
+      }
       if (this.economy) this.economy.addGems(INVITE_FALLBACK_GEMS);
       this._saveToLocalStorage();
       UIUtils.showToast(this.app.stage, `🤝 +${UIUtils.formatRubies(INVITE_FALLBACK_GEMS)} за приглашение друзей!`);

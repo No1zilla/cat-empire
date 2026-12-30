@@ -61,6 +61,44 @@ async function initDB() {
     CREATE INDEX IF NOT EXISTS idx_referrals_referrer ON referrals(referrer_key);
   `);
 
+  // Турнир недели, прайды и подарки.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS weekly_scores (
+      week       INTEGER NOT NULL,
+      user_key   TEXT NOT NULL,
+      score      INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ DEFAULT NOW(),
+      PRIMARY KEY (week, user_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_weekly_scores_rank ON weekly_scores(week, score DESC);
+    CREATE TABLE IF NOT EXISTS prides (
+      id         SERIAL PRIMARY KEY,
+      name       TEXT UNIQUE NOT NULL,
+      emblem     INTEGER NOT NULL DEFAULT 0,
+      owner_key  TEXT NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS pride_members (
+      user_key  TEXT PRIMARY KEY,
+      pride_id  INTEGER NOT NULL REFERENCES prides(id) ON DELETE CASCADE,
+      joined_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_pride_members_pride ON pride_members(pride_id);
+    CREATE TABLE IF NOT EXISTS pride_gifts (
+      from_key TEXT NOT NULL,
+      to_key   TEXT NOT NULL,
+      day      TEXT NOT NULL,
+      claimed  BOOLEAN NOT NULL DEFAULT FALSE,
+      PRIMARY KEY (from_key, to_key, day)
+    );
+    CREATE INDEX IF NOT EXISTS idx_pride_gifts_to ON pride_gifts(to_key) WHERE NOT claimed;
+    CREATE TABLE IF NOT EXISTS tournament_claims (
+      week     INTEGER NOT NULL,
+      user_key TEXT NOT NULL,
+      PRIMARY KEY (week, user_key)
+    );
+  `);
+
   // Таблица аналитических событий (TASK-066)
   await pool.query(`
     CREATE TABLE IF NOT EXISTS analytics_events (

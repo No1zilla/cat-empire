@@ -62,8 +62,8 @@ export class CatDeck extends Container {
     // 1. Панель матового стекла (Glassmorphism): использование токенов panelBg & panelBorder
     const bg = new Graphics();
     bg.roundRect(10, 0, W - 20, deckH, TOKENS.radii.cell);
-    bg.fill({ color: parseInt(TOKENS.colors.panelBg.replace('#', '0x')), alpha: 0.96 });
-    bg.stroke({ color: parseInt(TOKENS.colors.panelBorder.replace('#', '0x')), alpha: 0.6, width: 1.5 });
+    bg.fill({ color: 0x241752, alpha: 0.93 });
+    bg.stroke({ color: 0xf0b843, width: 2 });
     this.addChild(bg);
 
     // 2. Заголовок "📖 Котопедия (Открыто N/15)"
@@ -167,16 +167,16 @@ export class CatDeck extends Container {
 
       if (isUnlocked) {
         // Тёмный фон карточки, чтобы пьедестал выделялся
-        cardBg.fill(0xfffaf0);
+        cardBg.fill(0x4b3790);
         if (level === this.maxUnlockedLevel) {
           cardBg.stroke({ color: '#ffd700', width: 2.5 });
         } else {
-          cardBg.stroke({ color: 0xd9b98a, alpha: 0.9, width: 1.5 });
+          cardBg.stroke({ color: 0xb9a3ff, alpha: 0.6, width: 1.5 });
         }
       } else {
         // Тёмный утонченный слот заблокированного котика
-        cardBg.fill(0xfffaf0);
-        cardBg.stroke({ color: 0xe2c39a, width: 1.5 });
+        cardBg.fill(0x2f2268);
+        cardBg.stroke({ color: 0xb9a3ff, alpha: 0.3, width: 1.5 });
       }
       cardGroup.addChild(cardBg);
 
@@ -226,8 +226,7 @@ export class CatDeck extends Container {
           fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
           fontSize: CAT_LABEL_FONT,
           fontWeight: 'bold',
-          // На кремовой карточке белая подпись исчезает — тёплый тёмный.
-          fill: TOKENS.colors.textPrimary
+          fill: '#ffffff'
         });
         const lvlText = new Text({ text: `Lvl ${level}`, style: lvlStyle });
         lvlText.anchor.set(0.5, 0);
@@ -238,7 +237,7 @@ export class CatDeck extends Container {
           fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
           fontSize: 8,
           fontWeight: 'bold',
-          fill: '#2ecc71'
+          fill: '#6dffa0'
         });
         const incText = new Text({ text: `+${catData.income}`, style: incStyle });
         incText.anchor.set(0.5, 0);
@@ -256,7 +255,7 @@ export class CatDeck extends Container {
           fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
           fontSize: 8,
           fontWeight: 'bold',
-          fill: '#6b7280'
+          fill: '#a89be0'
         });
         const secretText = new Text({ text: `Lvl ${level}`, style: secretStyle });
         secretText.anchor.set(0.5, 0);
@@ -273,8 +272,8 @@ export class CatDeck extends Container {
 
     const leftBtn = new Graphics();
     leftBtn.roundRect(12, arrowY, btnSize, btnSize, 8);
-    leftBtn.fill({ color: 0xfffaf0, alpha: 0.98 });
-    leftBtn.stroke({ color: 0xd9b98a, width: 1.5 });
+    leftBtn.fill({ color: 0x4b3790, alpha: 0.98 });
+    leftBtn.stroke({ color: 0xf0b843, width: 1.5 });
     leftBtn.eventMode = 'static';
     leftBtn.cursor = 'pointer';
     leftBtn.hitArea = new Rectangle(12, arrowY, btnSize, btnSize);
@@ -287,7 +286,7 @@ export class CatDeck extends Container {
     const leftTextStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
       fontSize: 12,
-      fill: TOKENS.colors.textPrimary,
+      fill: '#ffffff',
       fontWeight: 'bold'
     });
     const leftIcon = new Text({ text: '◀', style: leftTextStyle });
@@ -298,8 +297,8 @@ export class CatDeck extends Container {
 
     const rightBtn = new Graphics();
     rightBtn.roundRect(W - 40, arrowY, btnSize, btnSize, 8);
-    rightBtn.fill({ color: 0xfffaf0, alpha: 0.98 });
-    rightBtn.stroke({ color: 0xd9b98a, width: 1.5 });
+    rightBtn.fill({ color: 0x4b3790, alpha: 0.98 });
+    rightBtn.stroke({ color: 0xf0b843, width: 1.5 });
     rightBtn.eventMode = 'static';
     rightBtn.cursor = 'pointer';
     rightBtn.hitArea = new Rectangle(W - 40, arrowY, btnSize, btnSize);
@@ -312,7 +311,7 @@ export class CatDeck extends Container {
     const rightTextStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
       fontSize: 12,
-      fill: TOKENS.colors.textPrimary,
+      fill: '#ffffff',
       fontWeight: 'bold'
     });
     const rightIcon = new Text({ text: '▶', style: rightTextStyle });

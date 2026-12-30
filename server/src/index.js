@@ -17,6 +17,7 @@ import { fetchGithubPages, shouldProxyToPages } from './pagesProxy.js';
 import { isSignatureEnforced } from './middleware/vkAuth.js';
 import starsRouter from './routes/stars.js';
 import referralRouter from './routes/referral.js';
+import socialRouter from './routes/social.js';
 import { isTelegramAuthEnforced, telegramBotToken } from './middleware/playerAuth.js';
 import { ensureTelegramWebhook, ensureMenuButton } from './services/telegramSetup.js';
 
@@ -98,6 +99,8 @@ app.use('/api/stars', starsRouter);
 app.use('/api/telegram', starsRouter);
 // TASK-115: приглашения друзей — единственный бесплатный канал роста в Telegram.
 app.use('/api/referral', referralRouter);
+// Турнир недели, прайды, подарки.
+app.use('/api/social', socialRouter);
 
 app.use((req, res, next) => {
   if (!shouldProxyToPages(req)) return next();

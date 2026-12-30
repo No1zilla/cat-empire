@@ -335,6 +335,34 @@ export class VKService {
     return { success: false, reason: 'not_vk', simulated: true };
   }
 
+  /** Окно VK с результатами друзей. Уровень лучшего кота — это и есть «уровень» игрока. */
+  async showLeaderBoard(level) {
+    try {
+      if (!this.bridge || typeof this.bridge.send !== 'function' || !isVkEnvironment()) return { success: false };
+      await this.bridge.send('VKWebAppShowLeaderBoardBox', { user_result: Math.max(1, Number(level) || 1) });
+      return { success: true };
+    } catch (e) {
+      console.warn('VKWebAppShowLeaderBoardBox:', e);
+      return { success: false };
+    }
+  }
+
+  async showStory(level) {
+    try {
+      if (!this.bridge || typeof this.bridge.send !== 'function' || !isVkEnvironment()) return { success: false };
+      const n = Math.min(15, Math.max(1, Number(level) || 1));
+      await this.bridge.send('VKWebAppShowStoryBox', {
+        background_type: 'image',
+        url: `https://no1zilla.github.io/cat-empire/assets/v2/story_${n}.jpg`,
+        attachment: { type: 'url', text: 'open', url: VK_APP_LINK }
+      });
+      return { success: true };
+    } catch (e) {
+      console.warn('VKWebAppShowStoryBox:', e);
+      return { success: false };
+    }
+  }
+
   async joinGroup(groupId) {
     try {
       const id = Number(groupId) || 0;

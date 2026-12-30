@@ -1,5 +1,6 @@
 import { Container, Graphics, Text, TextStyle, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
+import { glossyButton } from './PaintedUI.js';
 
 export const UIUtils = {
   /**
@@ -255,24 +256,8 @@ export const UIUtils = {
     const container = new Container();
     container.position.set(x, y);
 
-    // 1. Тень
-    const shadow = new Graphics();
-    shadow.roundRect(0, 4, width, height, 16);
-    shadow.fill({ color: 0x000000, alpha: 0.4 });
-    container.addChild(shadow);
-
-    // 2. Тело кнопки
-    const bg = new Graphics();
-    bg.roundRect(0, 0, width, height, 16);
-    bg.fill(color);
-    bg.stroke({ color: 0xffffff, width: 1.5, alpha: 0.4 });
-    container.addChild(bg);
-
-    // 3. Блик сверху
-    const shine = new Graphics();
-    shine.roundRect(2, 2, width - 4, Math.floor(height * 0.45), 14);
-    shine.fill({ color: 0xffffff, alpha: 0.2 });
-    container.addChild(shine);
+    const radius = Math.min(16, height / 2.4);
+    container.addChild(glossyButton(width, height, color, { radius }));
 
     // 4. Текст
     const font = CONFIG.FONT_FAMILY || 'Fredoka, sans-serif';
@@ -281,7 +266,8 @@ export const UIUtils = {
       fontSize: 15,
       fontWeight: 'bold',
       fill: '#ffffff',
-      dropShadow: { color: '#000000', alpha: 0.6, blur: 2, distance: 1 }
+      stroke: { color: '#2a1230', width: 2.5, join: 'round' },
+      dropShadow: { color: '#000000', alpha: 0.4, blur: 2, distance: 2, angle: Math.PI / 2 }
     });
     const label = new Text({ text, style: btnStyle });
     label.anchor.set(0.5);

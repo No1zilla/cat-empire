@@ -130,6 +130,21 @@ export class Platform {
     return { unavailable: true };
   }
 
+  /** Таблица друзей средствами площадки. */
+  async showFriendsTop() {
+    return { success: false, reason: 'unavailable' };
+  }
+
+  /** История или пост с котом. */
+  async shareStory() {
+    return { success: false, reason: 'unavailable' };
+  }
+
+  /** Кто привёл игрока по ссылке (пусто — никто). */
+  referrerId() {
+    return '';
+  }
+
   /** Тактильный отклик. Молча ничего не делает там, где его нет. */
   haptic() {}
 

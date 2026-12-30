@@ -1,4 +1,6 @@
-import { Container, Graphics, Text, TextStyle } from 'pixi.js';
+import { Sprite, Container, Graphics, Text, TextStyle } from 'pixi.js';
+import { getCatTexture } from '../utils/catTextures.js';
+import { icon } from './kit.js';
 import { CONFIG } from '../config.js';
 import { UIUtils } from '../utils/UIUtils.js';
 import { TOKENS } from '../styles/design-tokens.js';
@@ -7,23 +9,6 @@ import { getPlatform } from '../platform/index.js';
 import { isAdUserClosed } from '../api/vkAds.js';
 import { eventBus } from '../utils/EventBus.js';
 import { eventTracker } from '../analytics/EventTracker.js';
-
-/**
- * Число + золотая монета одним блоком, отцентрованным по (centerX, centerY).
- * Монету рисуем, а не пишем эмодзи: 🪙 нет во Fredoka и падает в серый кружок.
- */
-function withCoinIcon(textObj, centerX, centerY, radius = 6, gap = 3) {
-  const wrap = new Container();
-  textObj.anchor.set(0, 0.5);
-  textObj.position.set(0, 0);
-  const icon = UIUtils.createCoinIcon(radius);
-  icon.position.set(textObj.width + gap + radius, 0);
-  wrap.addChild(textObj);
-  wrap.addChild(icon);
-  wrap.pivot.set((textObj.width + gap + radius * 2) / 2, 0);
-  wrap.position.set(centerX, centerY);
-  return wrap;
-}
 
 /**
  * Монета на кнопке справа от подписи. createButton центрует свой Text,
@@ -138,24 +123,31 @@ export class DailyRewardsModal extends Container {
       dayLabel.position.set(x + cardW / 2, y + 16);
       this.addChild(dayLabel);
 
-      const prize = new Text({
-        text: reward.label,
-        style: new TextStyle({
-          fontFamily: font,
-          fontSize: 11,
-          fill: isCurrent ? '#FFD15C' : '#cfc8e8',
-          align: 'center',
-          wordWrap: true,
-          wordWrapWidth: cardW - 8
-        })
-      });
-      if (reward.coins > 0) {
-        this.addChild(withCoinIcon(prize, x + cardW / 2, y + 48, 6));
+      const texture = reward.catLevel ? getCatTexture(reward.catLevel) : null;
+      let picture;
+      if (texture) {
+        picture = new Sprite(texture);
+        picture.anchor.set(0.5);
+        picture.width = picture.height = 40;
       } else {
-        prize.anchor.set(0.5);
-        prize.position.set(x + cardW / 2, y + 48);
-        this.addChild(prize);
+        picture = icon(reward.coins > 0 ? 'coin' : reward.gems > 0 ? 'ruby' : 'gift', 38);
       }
+      picture.position.set(x + cardW / 2, y + 45);
+      this.addChild(picture);
+
+      // Под картинкой — только число: название уже видно по значку.
+      const amount = reward.coins > 0
+        ? reward.label
+        : reward.catLevel
+          ? `ур. ${reward.catLevel}${reward.gems ? ` +${reward.gems}` : ''}`
+          : `${reward.gems}`;
+      const prize = new Text({
+        text: amount,
+        style: new TextStyle({ fontFamily: font, fontSize: 12, fontWeight: 'bold', fill: isCurrent ? '#FFD15C' : '#ffffff' })
+      });
+      prize.anchor.set(0.5);
+      prize.position.set(x + cardW / 2, y + 74);
+      this.addChild(prize);
 
       if (isPast) {
         const check = new Text({
@@ -163,7 +155,7 @@ export class DailyRewardsModal extends Container {
           style: new TextStyle({ fontFamily: font, fontSize: 14, fill: '#2ecc71', fontWeight: 'bold' })
         });
         check.anchor.set(0.5);
-        check.position.set(x + cardW / 2, y + 72);
+        check.position.set(x + cardW - 10, y + 12);
         this.addChild(check);
       }
     });

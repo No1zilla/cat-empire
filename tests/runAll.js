@@ -33,6 +33,8 @@ import { runReferralTests } from './unit/referral.test.js';
 import { runTelegramSetupTests } from './unit/telegramSetup.test.js';
 import { runVkAuthTests } from './unit/vkAuth.test.js';
 import { runLeaderboardTests } from './unit/leaderboard.test.js';
+import { runShopTests } from './unit/shop.test.js';
+import { runSocialServerTests } from './unit/social_server.test.js';
 
 console.log('🚀 ЗАПУСК ПОЛНОЙ ПРОГРАММНОЙ СЮИТЫ АВТО-ТЕСТОВ (ФАЗА 3)...');
 console.log('----------------------------------------------------');
@@ -74,6 +76,8 @@ async function main() {
     await runStarsPaymentsTests();
     await runReferralTests();
     await runTelegramSetupTests();
+    await runShopTests();
+    await runSocialServerTests();
     console.log('----------------------------------------------------');
     console.log('🎉 ВСЕ ПРОГРАММНЫЕ АВТО-ТЕСТЫ УСПЕШНО ПРОЙДЕНЫ! (100% GREEN)');
   } catch (error) {

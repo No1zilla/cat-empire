@@ -1,11 +1,16 @@
-import { Container, Graphics, Text, TextStyle, Sprite } from 'pixi.js';
+import { Container, Graphics, Text, TextStyle, Sprite, FillGradient, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import { UIUtils } from '../utils/UIUtils.js';
-import { TOKENS } from '../styles/design-tokens.js';
 import { getCatTexture } from '../utils/catTextures.js';
+import { getArt } from '../utils/art.js';
+import { label, card, icon, UI } from './kit.js';
+
+const TILE_W = 92;
+const TILE_H = 78;
+const TILE_GAP = 6;
 
 /**
- * Главное Стартовое Меню (Соответствие правилу 4.2.10 VK Mini Apps + TOKENS)
+ * Главное Стартовое Меню (Соответствие правилу 4.2.10 VK Mini Apps)
  */
 export class MainMenu extends Container {
   constructor(app, {
@@ -42,225 +47,172 @@ export class MainMenu extends Container {
 
   _draw() {
     this.removeChildren();
-    const width = CONFIG.GAME_WIDTH || 375;
-    const height = CONFIG.GAME_HEIGHT || 667;
+    const width = CONFIG.GAME_WIDTH;
+    const height = CONFIG.GAME_HEIGHT;
+    const tilesY = height - TILE_H * 2 - TILE_GAP - 30;
+    const playY = tilesY - 76;
+    const heroSize = Math.min(360, playY - 132);
+    const heroY = 118 + (playY - 118) / 2;
 
-    // 1. Тёмный фон в едином стиле TOKENS (#0D0A1C)
-    const bg = new Graphics();
-    bg.rect(0, 0, width, height);
-    bg.fill(TOKENS.colors.background);
-    this.addChild(bg);
+    this._drawScene(width, height);
+    this._drawTitle(width);
+    const hero = this._drawHero(heroSize);
+    hero.position.set(width / 2, heroY);
+    this.addChild(hero);
 
-    // 2. Глянцевое свечение в центре
-    const glow = new Graphics();
-    // TASK-120: тёплое солнечное пятно вместо фиолетового ореола ночной гаммы.
-    glow.circle(width / 2, height / 2 - 40, 190);
-    glow.fill({ color: 0xffffff, alpha: 0.45 });
-    this.addChild(glow);
-
-    const font = TOKENS.typography.fontFamily;
-
-    // 3. Заголовок "ИМПЕРИЯ КОТИКОВ" (Чистый премиальный шрифт без эмодзи)
-    const titleStyle = new TextStyle({
-      fontFamily: font,
-      fontSize: 30,
-      fontWeight: TOKENS.typography.fontWeightBold,
-      // Заголовок золотом по светлому небу не читается: тёплый тёмный сверху,
-      // золото снизу — градиент остаётся, контраст возвращается.
-      fill: [TOKENS.colors.textPrimary, '#C98A2B'],
-      fillGradientStops: [0, 1],
-      dropShadow: { color: '#000000', alpha: 0.7, blur: 5, distance: 2 },
-      letterSpacing: 2,
-      align: 'center'
-    });
-
-    const title = new Text({ text: 'ИМПЕРИЯ КОТИКОВ', style: titleStyle });
-    title.anchor.set(0.5);
-    title.position.set(width / 2, 72);
-    this.addChild(title);
-
-    const subTitleStyle = new TextStyle({
-      fontFamily: font,
-      fontSize: 13,
-      fontWeight: 'bold',
-      fill: TOKENS.colors.income,
-      letterSpacing: 1.5
-    });
-
-    const subTitle = new Text({ text: 'IDLE MERGE KINGDOM', style: subTitleStyle });
-    subTitle.anchor.set(0.5);
-    subTitle.position.set(width / 2, 102);
-    this.addChild(subTitle);
-
-    // 4. Маскот — Анимированный Королевский Кот в центре
-    const mascotContainer = new Container();
-    mascotContainer.position.set(width / 2, 188);
-
-    const mascotBg = new Graphics();
-    mascotBg.circle(0, 0, 72);
-    mascotBg.fill({ color: 0xfff6e6, alpha: 0.98 });
-    mascotBg.stroke({ color: 0x271F4F, width: 3 });
-    mascotContainer.addChild(mascotBg);
-
-    // Отрисовка реального PNG спрайта Главного Королевского Кота (Lvl 12 Astronaut)
-    let catSprite = null;
-    const catTex = getCatTexture(12) || getCatTexture(1);
-    if (catTex) {
-      catSprite = new Sprite(catTex);
-      catSprite.anchor.set(0.5);
-      catSprite.width = 118;
-      catSprite.height = 118;
-    } else {
-      catSprite = new Text({
-        text: '🐱',
-        style: new TextStyle({ fontSize: 64, align: 'center' })
-      });
-      catSprite.anchor.set(0.5);
-    }
-    mascotContainer.addChild(catSprite);
-    this.addChild(mascotContainer);
-
-    // Плавная анимация покачивания маскота (Idle bounce)
     let elapsed = 0;
     this._tickerCallback = (ticker) => {
-      elapsed += ticker.deltaTime * 0.05;
-      mascotContainer.y = 188 + Math.sin(elapsed) * 8;
-      mascotContainer.scale.set(1 + Math.sin(elapsed * 1.5) * 0.03);
+      elapsed += ticker.deltaTime * 0.04;
+      hero.y = heroY + Math.sin(elapsed) * 5;
     };
     this.app.ticker.add(this._tickerCallback);
 
-    const btnW = 240;
-    const halfW = 114;
-    const btnX = (width - btnW) / 2;
-    const gap = 12;
+    const play = UIUtils.createButton(width / 2 - 130, playY, 260, 62, 'ИГРАТЬ', 0x35c46a, () => this.onPlay());
+    const caption = play.children.find((c) => c instanceof Text);
+    if (caption) caption.style.fontSize = 26;
+    this.addChild(play);
 
-    const playBtn = UIUtils.createButton(
-      btnX,
-      278,
-      btnW,
-      50,
-      '▶️ ИГРАТЬ',
-      0xFF6B6B,
-      () => this.onPlay()
-    );
-    this.addChild(playBtn);
-
-    const dailyLabel = this.dailyAvailable ? '🎁 ДЕНЬ •' : '🎁 ДЕНЬ';
-    const dailyBtn = UIUtils.createButton(
-      btnX,
-      340,
-      halfW,
-      44,
-      dailyLabel,
-      0xFF6B6B,
-      () => this.onOpenDaily()
-    );
-    this.addChild(dailyBtn);
-    if (this.dailyAvailable) this._addBadge(dailyBtn, halfW);
-
-    const questLabel = this.questsClaimable > 0 ? `📋 КВЕСТ ${this.questsClaimable}` : '📋 КВЕСТ';
-    const questBtn = UIUtils.createButton(
-      btnX + halfW + gap,
-      340,
-      halfW,
-      44,
-      questLabel,
-      0xA55EEA,
-      () => this.onOpenQuests()
-    );
-    this.addChild(questBtn);
-    if (this.questsClaimable > 0) this._addBadge(questBtn, halfW);
-
-    const boardBtn = UIUtils.createButton(
-      btnX,
-      396,
-      halfW,
-      44,
-      '🏆 ТОП',
-      0xFF9F43,
-      () => this.onOpenLeaderboard()
-    );
-    this.addChild(boardBtn);
-
-    const inviteBtn = UIUtils.createButton(
-      btnX + halfW + gap,
-      396,
-      halfW,
-      44,
-      '🤝 ДРУЗЬЯ',
-      0x0077FF,
-      () => this.onInvite()
-    );
-    this.addChild(inviteBtn);
-
-    const deckBtn = UIUtils.createButton(
-      btnX,
-      452,
-      halfW,
-      44,
-      '📖 КОТОПЕДИЯ',
-      0xFF9F43,
-      () => this.onOpenCollection()
-    );
-    this.addChild(deckBtn);
-
-    const shopBtn = UIUtils.createButton(
-      btnX + halfW + gap,
-      452,
-      halfW,
-      44,
-      'РУБИНЫ',
-      parseInt(TOKENS.colors.gems.replace('#', '0x')),
-      () => this.onOpenShop()
-    );
-    shopBtn.children.forEach((child) => {
-      if (child instanceof Text) child.position.x = halfW / 2 + 8;
+    const tiles = [
+      { text: 'Подарок', art: 'gift', tap: () => this.onOpenDaily(), badge: this.dailyAvailable },
+      { text: 'Квесты', art: 'coin', tap: () => this.onOpenQuests(), badge: this.questsClaimable > 0 },
+      { text: 'Топ', art: 'trophy', tap: () => this.onOpenLeaderboard() },
+      { text: 'Лавка', art: 'chest', tap: () => this.onOpenShop() },
+      { text: 'Друзья', cat: 2, tap: () => this.onInvite() },
+      { text: 'Котопедия', cat: 9, tap: () => this.onOpenCollection() },
+      { text: 'Двор', art: 'clan', tap: () => this.onOpenCourt() },
+      { text: 'Настройки', gear: true, tap: () => this.onOpenSettings() }
+    ];
+    const startX = (width - TILE_W * 4 - TILE_GAP * 3) / 2;
+    tiles.forEach((tile, i) => {
+      const node = this._tile(tile);
+      node.position.set(startX + (i % 4) * (TILE_W + TILE_GAP), tilesY + Math.floor(i / 4) * (TILE_H + TILE_GAP));
+      this.addChild(node);
     });
-    const shopGem = UIUtils.createGemIcon(8);
-    shopGem.position.set(22, 22);
-    shopBtn.addChild(shopGem);
-    this.addChild(shopBtn);
 
-    const courtBtn = UIUtils.createButton(
-      btnX,
-      508,
-      halfW,
-      44,
-      'ДВОР',
-      0x2ecc71,
-      () => this.onOpenCourt()
-    );
-    this.addChild(courtBtn);
-
-    const settingsBtn = UIUtils.createButton(
-      btnX + halfW + gap,
-      508,
-      halfW,
-      44,
-      '⚙️ НАСТРОЙКИ',
-      0xA55EEA,
-      () => this.onOpenSettings()
-    );
-    this.addChild(settingsBtn);
-
-    // 8. Футер с версией
-    const footerStyle = new TextStyle({
-      fontFamily: font,
-      fontSize: 11,
-      fill: TOKENS.colors.textMuted
-    });
-    const footer = new Text({ text: 'v1.6.0', style: footerStyle });
+    const footer = label('v1.7.0', { size: 10, fill: UI.dim });
     footer.anchor.set(0.5);
-    footer.position.set(width / 2, height - 30);
+    footer.position.set(width / 2, height - 14);
     this.addChild(footer);
   }
 
-  _addBadge(button, width) {
-    const dot = new Graphics();
-    dot.circle(width - 10, 8, 6);
-    dot.fill(0xff4757);
-    dot.stroke({ color: 0xffffff, width: 1.5 });
-    button.addChild(dot);
+  _drawScene(width, height) {
+    const base = new Graphics();
+    base.rect(0, 0, width, height).fill(0x241650);
+    this.addChild(base);
+
+    const meadow = getArt('bg_meadow');
+    if (meadow) {
+      const sky = new Sprite(meadow);
+      sky.anchor.set(0.5, 0);
+      sky.scale.set(Math.max(width / meadow.width, height / meadow.height));
+      sky.position.set(width / 2, 0);
+      this.addChild(sky);
+    }
+
+    // Низ темнеет, чтобы плитки читались на любом фоне.
+    const shade = new FillGradient({ type: 'linear', start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, textureSpace: 'local' });
+    shade.addColorStop(0, 'rgba(36,22,80,0.15)');
+    shade.addColorStop(0.55, 'rgba(36,22,80,0.25)');
+    shade.addColorStop(1, 'rgba(36,22,80,0.9)');
+    const veil = new Graphics();
+    veil.rect(0, 0, width, height).fill(shade);
+    this.addChild(veil);
+  }
+
+  _drawTitle(width) {
+    const line = (text, size, y) => {
+      const node = new Text({
+        text,
+        style: new TextStyle({
+          fontFamily: CONFIG.FONT_FAMILY,
+          fontSize: size,
+          fontWeight: '900',
+          fill: '#ffe27a',
+          stroke: { color: '#4a1d6e', width: 7, join: 'round' },
+          dropShadow: { color: '#1a0833', alpha: 0.6, blur: 2, distance: 4, angle: Math.PI / 2 },
+          padding: 10
+        })
+      });
+      node.anchor.set(0.5);
+      node.position.set(width / 2, y);
+      this.addChild(node);
+    };
+    line('ИМПЕРИЯ', 36, 46);
+    line('КОТИКОВ', 46, 90);
+  }
+
+  _drawHero(size) {
+    const holder = new Container();
+    const art = getArt('keyart');
+    if (art) {
+      const frame = new Graphics();
+      frame.roundRect(-size / 2 - 6, -size / 2 - 2, size + 12, size + 12, 34).fill({ color: 0x000000, alpha: 0.3 });
+      frame.roundRect(-size / 2 - 6, -size / 2 - 6, size + 12, size + 12, 34).fill(0xf3bd45);
+      holder.addChild(frame);
+
+      const picture = new Sprite(art);
+      picture.anchor.set(0.5);
+      picture.width = picture.height = size;
+      const mask = new Graphics();
+      mask.roundRect(-size / 2, -size / 2, size, size, 28).fill(0xffffff);
+      picture.mask = mask;
+      holder.addChild(picture, mask);
+      return holder;
+    }
+    const texture = getCatTexture(12) || getCatTexture(1);
+    if (texture) {
+      const cat = new Sprite(texture);
+      cat.anchor.set(0.5);
+      cat.width = cat.height = size * 0.8;
+      holder.addChild(cat);
+    }
+    return holder;
+  }
+
+  _tile({ text, art, cat, gear, tap, badge }) {
+    const box = new Container();
+    box.addChild(card(TILE_W, TILE_H - 4));
+
+    if (art) {
+      const pic = icon(art, 46);
+      pic.position.set(TILE_W / 2, 30);
+      box.addChild(pic);
+    } else if (cat) {
+      const texture = getCatTexture(cat);
+      if (texture) {
+        const pic = new Sprite(texture);
+        pic.anchor.set(0.5);
+        pic.width = pic.height = 46;
+        pic.position.set(TILE_W / 2, 30);
+        box.addChild(pic);
+      }
+    } else if (gear) {
+      const g = new Graphics();
+      g.star(TILE_W / 2, 30, 8, 20, 15).fill(0xd8d0f5);
+      g.circle(TILE_W / 2, 30, 7).fill(0x3f3175);
+      box.addChild(g);
+    }
+
+    const name = label(text, { size: 12 });
+    name.anchor.set(0.5);
+    name.position.set(TILE_W / 2, TILE_H - 17);
+    box.addChild(name);
+
+    if (badge) {
+      const dot = new Graphics();
+      dot.circle(TILE_W - 9, 9, 7).fill(UI.pink).stroke({ color: 0xffffff, width: 2 });
+      box.addChild(dot);
+    }
+
+    box.eventMode = 'static';
+    box.cursor = 'pointer';
+    box.interactiveChildren = false;
+    box.hitArea = new Rectangle(0, 0, TILE_W, TILE_H - 4);
+    box.on('pointertap', (e) => {
+      if (e && e.stopPropagation) e.stopPropagation();
+      tap();
+    });
+    return box;
   }
 
   destroy(options) {

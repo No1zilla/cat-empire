@@ -3,6 +3,7 @@ import { CONFIG } from '../config.js';
 import { eventBus } from '../utils/EventBus.js';
 import { getTutorialTargets } from '../game/firstSession.js';
 import { eventTracker } from '../analytics/EventTracker.js';
+import { label, card, UI } from './kit.js';
 
 /**
  * Первый запуск: дыра над двумя котами, клики проходят на поле.
@@ -52,39 +53,19 @@ export class Tutorial extends Container {
 
     const cardY = 250;
     const cardH = 150;
-    const card = new Graphics();
-    card.roundRect(30, cardY, 350, cardH, 16);
-    card.fill(CONFIG.COLORS.GRID_BG || 0x16213e);
-    card.stroke({ color: CONFIG.COLORS.ACCENT || 0xe94560, width: 2 });
-    card.eventMode = 'static';
-    this.addChild(card);
+    const plate = card(350, cardH, { highlight: true });
+    plate.position.set(30, cardY);
+    plate.eventMode = 'static';
+    this.addChild(plate);
 
-    const title = new Text({
-      text: 'Сдвинь двух котиков',
-      style: new TextStyle({
-        fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-        fontSize: 18,
-        fontWeight: 'bold',
-        fill: '#ffffff',
-        align: 'center'
-      })
-    });
+    const title = label('Сдвинь двух котиков', { size: 21, fill: UI.gold, weight: '900' });
     title.anchor.set(0.5, 0);
     title.position.set(W / 2, cardY + 22);
     this.addChild(title);
 
-    const desc = new Text({
-      text: 'Возьми одного и положи\nна второго такого же.\nЭто и есть империя.',
-      style: new TextStyle({
-        fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-        fontSize: 14,
-        fill: '#cccccc',
-        align: 'center',
-        lineHeight: 20
-      })
-    });
+    const desc = label('Возьми одного и положи\nна второго такого же.\nЭто и есть империя.', { size: 14, align: 'center' });
     desc.anchor.set(0.5, 0);
-    desc.position.set(W / 2, cardY + 54);
+    desc.position.set(W / 2, cardY + 58);
     this.addChild(desc);
 
     const skip = new Text({

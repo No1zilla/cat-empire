@@ -3,7 +3,8 @@ import { CONFIG } from '../config.js';
 import { UIUtils } from '../utils/UIUtils.js';
 import { TOKENS } from '../styles/design-tokens.js';
 import { getPlatform } from '../platform/index.js';
-import { gameTextStyle, woodPanel } from '../utils/PaintedUI.js';
+import { gameTextStyle } from '../utils/PaintedUI.js';
+import { artSprite } from '../utils/art.js';
 
 /**
  * Премиальный HUD AAA-уровня с подключением TOKENS (TASK-047)
@@ -42,24 +43,20 @@ export class HUD extends Container {
     const capY = 10;
     const capRadius = TOKENS.radii.hud || 14;
     const font = CONFIG.FONT_FAMILY || 'Fredoka, sans-serif';
-    const panelFill = 0xc98f4e; // дерево
-    const panelStroke = parseInt(TOKENS.colors.panelBorder.replace('#', '0x'));
+    const panelFill = 0x3a2a77; // бархат, как поле
+    const panelStroke = 0xf0b843;
     const gemsFill = parseInt(TOKENS.colors.gems.replace('#', '0x'));
 
     const createChip = (x, y, w, h, fill, stroke, strokeAlpha = 1) => {
       const chip = new Container();
       chip.position.set(x, y);
 
-      // TASK-121: чип — деревянная табличка, как и поле. Кремовая плашка с белым
-      // текстом давала кашу: белое по светлому держится только обводкой, а она
-      // на кегле 12 съедает буквы.
-      const woodenChip = woodPanel(w, h, { radius: capRadius, color: fill, bolts: false });
-      chip.addChild(woodenChip);
-
-      const shine = new Graphics();
-      shine.roundRect(2, 2, w - 4, 11, 10);
-      shine.fill({ color: 0xffffff, alpha: 0.14 });
-      chip.addChild(shine);
+      const plate = new Graphics();
+      plate.roundRect(0, 3, w, h, capRadius).fill({ color: 0x1a0c33, alpha: 0.35 });
+      plate.roundRect(0, 0, w, h, capRadius).fill(fill);
+      plate.roundRect(1, 1, w - 2, h - 2, capRadius - 1).stroke({ color: stroke, width: 2, alpha: strokeAlpha });
+      plate.roundRect(3, 3, w - 6, 11, 8).fill({ color: 0xffffff, alpha: 0.12 });
+      chip.addChild(plate);
 
       return chip;
     };
@@ -86,7 +83,7 @@ export class HUD extends Container {
     // 2. КАПСУЛА 1: Монеты
     this.addChild(createChip(cap1X, capY, cap1W, capH, panelFill, panelStroke));
 
-    this._coinIcon = UIUtils.createCoinIcon(10);
+    this._coinIcon = artSprite('icon_coin', 24) || UIUtils.createCoinIcon(10);
     this.addChild(this._coinIcon);
 
     const coinsStyle = new TextStyle({
@@ -94,7 +91,7 @@ export class HUD extends Container {
       fontSize: 12,
       fontWeight: 'bold',
       fill: '#ffffff',
-      stroke: { color: 0x4a2c12, width: 2.0, join: 'round' },
+      stroke: { color: 0x1c0f3d, width: 2.0, join: 'round' },
       dropShadow: { color: '#000000', alpha: 0.6, blur: 2, distance: 1 }
     });
     this._coinsText = new Text({ text: '100', style: coinsStyle });
@@ -105,7 +102,7 @@ export class HUD extends Container {
     // 3. КАПСУЛА 2: Рубины
     this.addChild(createChip(cap2X, capY, cap2W, capH, panelFill, panelStroke));
 
-    this._gemIcon = UIUtils.createGemIcon(10);
+    this._gemIcon = artSprite('icon_ruby', 24) || UIUtils.createGemIcon(10);
     this.addChild(this._gemIcon);
 
     const gemsStyle = new TextStyle({
@@ -113,7 +110,7 @@ export class HUD extends Container {
       fontSize: 12,
       fontWeight: 'bold',
       fill: '#ffffff',
-      stroke: { color: 0x4a2c12, width: 2.0, join: 'round' },
+      stroke: { color: 0x1c0f3d, width: 2.0, join: 'round' },
       dropShadow: { color: '#000000', alpha: 0.6, blur: 2, distance: 1 }
     });
     this._gemsText = new Text({ text: '10', style: gemsStyle });
@@ -149,7 +146,7 @@ export class HUD extends Container {
         fontSize: 13,
         fontWeight: 'bold',
         fill: '#ffffff',
-      stroke: { color: 0x4a2c12, width: 2.2, join: 'round' },
+      stroke: { color: 0x1c0f3d, width: 2.2, join: 'round' },
         dropShadow: { color: '#000000', alpha: 0.55, blur: 2, distance: 1 }
       })
     });
@@ -171,7 +168,7 @@ export class HUD extends Container {
       fontSize: 11,
       fontWeight: 'bold',
       fill: '#ffffff',
-      stroke: { color: 0x4a2c12, width: 1.8, join: 'round' },
+      stroke: { color: 0x1c0f3d, width: 1.8, join: 'round' },
       dropShadow: { color: '#000000', alpha: 0.6, blur: 2, distance: 1 }
     });
     this._ipsText = new Text({ text: '+0/сек', style: ipsStyle });

@@ -6,17 +6,19 @@ import { UIUtils } from '../utils/UIUtils.js';
 import { ACTION_BTN_W, ACTION_BTN_H } from './actionRowLayout.js';
 import { eventTracker } from '../analytics/EventTracker.js';
 import { storageService } from '../services/StorageService.js';
+import { vault } from '../game/Vault.js';
 
 /**
  * Объёмная кнопка бустера «⚡ Соединить все» с анимацией нажатия и градиентом
  */
 export class AutoMergeButton extends Container {
-  constructor(app, economy, onTriggerAutoMerge, onOpenShop) {
+  constructor(app, economy, onTriggerAutoMerge, onOpenShop, onRescue) {
     super();
     this.app = app;
     this.economy = economy;
     this.onTriggerAutoMerge = onTriggerAutoMerge || (async () => {});
     this.onOpenShop = onOpenShop || (() => {});
+    this.onRescue = onRescue || (() => false);
 
     this._btnBg = null;
     this._shadowBg = null;
@@ -199,7 +201,8 @@ export class AutoMergeButton extends Container {
   updateLabel() {
     if (!this._subContainer) return;
     const btnWidth = ACTION_BTN_W;
-    const hasEnoughGems = this.economy && this.economy.gems >= 5;
+    const owned = vault.has('auto');
+    const hasEnoughGems = owned || (this.economy && this.economy.gems >= 5);
 
     this._subContainer.removeChildren();
 
@@ -223,7 +226,7 @@ export class AutoMergeButton extends Container {
       }
       if (this._shadowBg) this._shadowBg.fill(0x6c3483);
 
-      const textObj = new Text({ text: '5', style: subStyle });
+      const textObj = new Text({ text: owned ? 'бесплатно' : '5', style: subStyle });
       textObj.anchor.set(0, 0.5);
       textObj.position.set(0, 0);
 
@@ -231,11 +234,12 @@ export class AutoMergeButton extends Container {
       const gemIcon = UIUtils.createGemIcon(gemSize);
       const gap = 4;
       gemIcon.position.set(textObj.width + gap + gemSize, 0);
+      gemIcon.visible = !owned;
 
       this._subContainer.addChild(textObj);
       this._subContainer.addChild(gemIcon);
 
-      const totalSubWidth = textObj.width + gap + (gemSize * 2);
+      const totalSubWidth = owned ? textObj.width : textObj.width + gap + (gemSize * 2);
       this._subContainer.pivot.set(totalSubWidth / 2, 0);
       this._subContainer.position.set(btnWidth / 2, 33);
     } else {
@@ -276,7 +280,7 @@ export class AutoMergeButton extends Container {
   }
 
   async _handleClick() {
-    const GEM_COST = 5;
+    const GEM_COST = vault.has('auto') ? 0 : 5;
 
     // 1. Если у игрока ХВАТАЕТ гемов (gems >= 5) -> списываем 5 гемов и соединяем!
     if (this.economy && this.economy.gems >= GEM_COST) {
@@ -284,8 +288,10 @@ export class AutoMergeButton extends Container {
 
       if (mergesDone > 0) {
         try {
-          this.economy.spendGems(GEM_COST);
-          this._showWarning(`−${UIUtils.formatRubies(5)} (Слито ${mergesDone} пар!) ⚡`);
+          if (GEM_COST) this.economy.spendGems(GEM_COST);
+          this._showWarning(GEM_COST
+            ? `−${UIUtils.formatRubies(GEM_COST)} (Слито ${mergesDone} пар!) ⚡`
+            : `Слито ${mergesDone} пар! ⚡`);
         } catch (e) {
           this._showWarning('Мало рубинов!');
           eventTracker.trackActionBlocked('no_rubies', {
@@ -316,6 +322,7 @@ export class AutoMergeButton extends Container {
     }
 
     // 2. Если рубинов не хватает — сначала магазин, рядом реклама
+    if (this.onRescue()) return;
     const appStage = (this.app && this.app.stage) ? this.app.stage : (window.game && window.game.app ? window.game.app.stage : this.parent);
     if (appStage) {
       appStage.sortableChildren = true;

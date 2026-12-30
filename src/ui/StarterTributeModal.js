@@ -3,13 +3,10 @@ import { CONFIG } from '../config.js';
 import { UIUtils } from '../utils/UIUtils.js';
 import { TOKENS } from '../styles/design-tokens.js';
 import { STARTER_TRIBUTE, empireMeta } from '../game/EmpireMeta.js';
-import { getPlatform } from '../platform/index.js';
-import { wasOrderProcessed, markOrderProcessed } from '../game/orderLedger.js';
-import { incomeBoosterService } from '../game/IncomeBooster.js';
 import { eventTracker } from '../analytics/EventTracker.js';
+import { buyProduct, PURCHASE_MESSAGES } from '../game/purchase.js';
 import { AdModal } from './AdModal.js';
 import { RUBY_AD_REWARD } from '../config/rubyShop.js';
-import { storageService } from '../services/StorageService.js';
 
 export class StarterTributeModal extends Container {
   constructor(app, economy, onGranted, onClose) {
@@ -126,49 +123,16 @@ export class StarterTributeModal extends Container {
     if (this._busy || !empireMeta.starterOpen) return;
     this._busy = true;
     const stage = this.app && this.app.stage ? this.app.stage : this.parent;
+    const toast = (text) => { if (stage) UIUtils.showToast(stage, text); };
     try {
-      const result = await getPlatform().purchase(STARTER_TRIBUTE.id);
-      if (result.cancelled) {
-        if (stage) UIUtils.showToast(stage, 'Покупка отменена');
+      const { status } = await buyProduct(STARTER_TRIBUTE.id, { economy: this.economy });
+      if (status !== 'ok') {
+        toast(PURCHASE_MESSAGES[status] || PURCHASE_MESSAGES.failed);
+        if (status === 'unsaved') this._close();
         return;
       }
-      if (result.unavailable) {
-        if (stage) UIUtils.showToast(stage, 'Покупки здесь недоступны');
-        return;
-      }
-      if (!result.ok) {
-        if (stage) UIUtils.showToast(stage, 'Оплата не прошла');
-        return;
-      }
-
-      const orderId = result.orderId || `${STARTER_TRIBUTE.id}:${Date.now()}`;
-      if (wasOrderProcessed(orderId)) {
-        if (stage) UIUtils.showToast(stage, 'Этот заказ уже зачислен');
-        return;
-      }
-
-      if (result.serverGranted) {
-        await storageService.syncGemsFromServer(this.economy);
-      } else if (this.economy) {
-        this.economy.addGems(STARTER_TRIBUTE.rubies);
-      }
-      incomeBoosterService.activate(Date.now(), STARTER_TRIBUTE.boosterMs);
-      empireMeta.claimStarter();
-
-      // TASK-112: сжигаем заказ только после подтверждённой записи выдачи.
-      try {
-        await storageService.persistCurrency({ gems: this.economy ? this.economy.gems : undefined });
-      } catch (e) {
-        console.error('Ларец: рубины не сохранились', e);
-        eventTracker.track('iap_grant_failed', { pack: 'starter_tribute', rubies: STARTER_TRIBUTE.rubies });
-        if (stage) UIUtils.showToast(stage, 'Рубины не сохранились. Открой игру ещё раз');
-        this._close();
-        return;
-      }
-
-      markOrderProcessed(orderId);
       eventTracker.track('iap_starter_tribute', { rubies: STARTER_TRIBUTE.rubies });
-      if (stage) UIUtils.showToast(stage, 'Кото-Бог дал ларец. +80 рубинов и час ×2');
+      toast('Кото-Бог дал ларец. +80 рубинов и час ×2');
       this.onGranted();
       this._close();
     } finally {

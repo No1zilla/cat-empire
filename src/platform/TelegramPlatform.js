@@ -234,6 +234,12 @@ export class TelegramPlatform extends Platform {
   }
 
   /** Кто привёл игрока: параметр из ссылки `?startapp=ref_<id>`. */
+  async shareStory() {
+    const user = this._user();
+    const res = await this.share(telegramInviteLink(user && user.id));
+    return { success: Boolean(res && res.success) };
+  }
+
   referrerId() {
     const app = this.app;
     const unsafe = app && app.initDataUnsafe;

@@ -32,22 +32,21 @@ export class Cat extends Container {
     // Главный контейнер котика
     const mainContainer = new Container();
 
-    // 1. Овальный подставка-glow под котиком
-    const baseGlow = new Graphics();
-    baseGlow.ellipse(cardWidth / 2, cardHeight - 8, 28, 10);
-    baseGlow.fill({ color: catData.color || 0xffd700, alpha: 0.55 });
-    mainContainer.addChild(baseGlow);
+    // 1. Мягкая тень под котиком
+    const shadow = new Graphics();
+    shadow.ellipse(cardWidth / 2, cardHeight - 6, 27, 8);
+    shadow.fill({ color: 0x0c0524, alpha: 0.4 });
+    mainContainer.addChild(shadow);
 
     const texture = getCatTexture(this.level);
 
     if (texture) {
-      const catSize = cardWidth - 10; // 62px - perfect fit inside 72px card
       const sprite = new Sprite(texture);
       sprite.anchor.set(0.5, 0.5);
-      sprite.width = catSize;
-      sprite.height = catSize;
+      sprite.width = cardWidth - 1;
+      sprite.height = cardWidth - 1;
       sprite.x = cardWidth / 2;
-      sprite.y = cardHeight / 2 - 4; // 32px center
+      sprite.y = cardHeight / 2 - 2;
       const tint = getCatWorldTint();
       if (tint && tint !== 0xffffff) sprite.tint = tint;
       mainContainer.addChild(sprite);
@@ -60,30 +59,27 @@ export class Cat extends Container {
       mainContainer.addChild(emojiText);
     }
 
-    // 2. Компактный бейджик уровня под пьедесталом (Fredoka font)
-    const badgeW = this.level >= 10 ? 36 : 30;
-    const badgeH = 14;
-    const badgeX = (cardWidth - badgeW) / 2;
-    const badgeY = cardHeight - 16; // y = 56px
+    // 2. Уровень — кружок в углу цвета редкости, не закрывает мордочку
+    const badgeX = cardWidth - 10;
+    const badgeY = cardHeight - 10;
 
     const badgeBg = new Graphics();
-    badgeBg.roundRect(badgeX, badgeY, badgeW, badgeH, badgeH / 2);
-    badgeBg.fill({ color: 0x0c0821, alpha: 0.45 });
-    badgeBg.stroke({ color: catData.color || 0xffd700, alpha: 0.7, width: 1 });
+    badgeBg.circle(badgeX, badgeY, 10);
+    badgeBg.fill(0x241752);
+    badgeBg.stroke({ color: catData.color || 0xffd700, width: 2.5 });
     mainContainer.addChild(badgeBg);
 
     const levelStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 9,
+      fontSize: 11,
       fill: '#ffffff',
       fontWeight: 'bold',
-      align: 'center',
-      dropShadow: { color: '#000000', alpha: 0.8, blur: 2, distance: 1 }
+      align: 'center'
     });
-    const levelText = new Text({ text: `Lvl ${this.level}`, style: levelStyle });
+    const levelText = new Text({ text: String(this.level), style: levelStyle });
     levelText.anchor.set(0.5, 0.5);
-    levelText.x = cardWidth / 2;
-    levelText.y = badgeY + badgeH / 2;
+    levelText.x = badgeX;
+    levelText.y = badgeY;
     mainContainer.addChild(levelText);
 
     this.addChild(mainContainer);
@@ -129,11 +125,12 @@ export class Cat extends Container {
 
     const cardWidth = CONFIG.CELL_SIZE - 2;
 
-    // Статичное нежное свечение под пьедесталом котика без моргания
+    // Сияние за котом: несколько прозрачных кругов вместо жёсткого овала.
     this._rarityAura = new Graphics();
-    this._rarityAura.ellipse(cardWidth / 2, cardWidth - 8, 30, 11);
-    this._rarityAura.fill({ color: auraColor, alpha: 0.3 });
-    this._rarityAura.stroke({ color: strokeColor, width: 1.5, alpha: 0.6 });
+    for (let ring = 0; ring < 4; ring++) {
+      this._rarityAura.circle(cardWidth / 2, cardWidth / 2, 36 - ring * 6);
+      this._rarityAura.fill({ color: ring > 1 ? strokeColor : auraColor, alpha: 0.13 });
+    }
 
     this.addChildAt(this._rarityAura, 0);
   }
@@ -180,8 +177,8 @@ export class Cat extends Container {
     const cardHeight = CONFIG.CELL_SIZE - 2;
 
     this._glowGraphic = new Graphics();
-    this._glowGraphic.roundRect(-6, -6, cardWidth + 12, cardHeight + 12, 16);
-    this._glowGraphic.fill({ color: color, alpha: 0.35 });
+    this._glowGraphic.roundRect(-1, -1, cardWidth + 2, cardHeight + 2, 16);
+    this._glowGraphic.fill({ color: color, alpha: 0.1 });
     this._glowGraphic.stroke({ color: color, width: 3.0, alpha: 0.9 });
 
     this.addChildAt(this._glowGraphic, 0);

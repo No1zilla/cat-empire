@@ -1,3 +1,4 @@
+import { getProduct } from '../../src/config/shopCatalog.js';
 import assert from 'node:assert';
 import { handleTelegramUpdate } from '../../server/src/services/starsService.js';
 import { findStarsItem, STARS_CATALOG } from '../../server/src/utils/starsCatalog.js';
@@ -52,7 +53,9 @@ export async function runStarsPaymentsTests() {
   assert.strictEqual(findStarsItem('нет такого'), null, 'Неизвестный товар не продаётся');
   Object.values(STARS_CATALOG).forEach((item) => {
     assert.ok(item.stars > 0, `${item.id}: цена в звёздах должна быть положительной`);
-    assert.ok(item.rubies > 0, `${item.id}: покупка должна что-то давать`);
+    // Вечные улучшения и пропуск рубинов не несут — их выдаёт клиентский сейф.
+    const product = getProduct(item.id);
+    assert.ok(item.rubies > 0 || product.perm || product.pass, `${item.id}: покупка должна что-то давать`);
   });
 
   // --- Успешная оплата выдаёт ровно то, что записано в каталоге ---

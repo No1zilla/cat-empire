@@ -33,7 +33,7 @@ export async function runVkPaymentHttpTests() {
   assert.strictEqual(fromRawBody.response.item_id, 'gems_pack_10');
   assert.strictEqual(fromRawBody.response.price, 1);
   assert.strictEqual(typeof fromRawBody.response.price, 'number');
-  assert.strictEqual(fromRawBody.response.title, 'Старт: 10 рубинов');
+  assert.strictEqual(fromRawBody.response.title, 'Горсть: 10 рубинов');
   assert.ok(fromRawBody.response.title.length <= 48);
   assert.ok(fromRawBody.response.photo_url.startsWith('https://'));
   assert.strictEqual(JSON.stringify(fromRawBody).includes('<'), false);

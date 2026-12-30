@@ -4,6 +4,8 @@ import { PlatformService } from './services/PlatformService.js';
 import { getPlatform } from './platform/index.js';
 import { Game } from './game/Game.js';
 import { loadCatTextures } from './utils/catTextures.js';
+import { loadArt } from './utils/art.js';
+import { attachBackdrop, paintBackdrop } from './ui/Backdrop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveProgress, claimReferral } from './api/client.js';
 import {
@@ -211,15 +213,10 @@ async function initApp() {
   // TASK-115: игрок пришёл по ссылке друга. Не ждём ответа: награду начисляет
   // сервер, и держать ради неё сплэш незачем — рубины подтянутся ближайшим
   // обновлением баланса, а отказ (себя пригласил, уже засчитано) игрока не касается.
+  let referralClaim = null;
   if (typeof platform.referrerId === 'function') {
     const referrer = platform.referrerId();
-    if (referrer) {
-      claimReferral(referrer)
-        .then((res) => {
-          if (res && res.ok) console.log(`🤝 Приглашение засчитано: +${res.reward} рубинов`);
-        })
-        .catch(() => {});
-    }
+    if (referrer) referralClaim = claimReferral(referrer).catch(() => null);
   }
 
   // 3. Создать PIXI.Application для PixiJS v8
@@ -258,21 +255,30 @@ async function initApp() {
     container.appendChild(app.canvas);
   }
 
-  try {
-    _createBackgroundAndParticles(app);
-  } catch (e) {
-    console.warn('Background particles skipped:', e);
-  }
-
   const userName = userInfo
     ? `${userInfo.firstName} ${userInfo.lastName}`.trim()
     : 'Тест Игрок';
 
   updateSplashProgress(90, 'Загружаем текстуры котиков...');
+  const art = withTimeout(loadArt(), 8000, 'art timeout').catch(() => {});
   try {
     await withTimeout(loadCatTextures(), 12000, 'cat textures timeout');
   } catch (e) {
     console.warn('⚠️ Спрайты ещё грузятся, поле обновится когда PNG доедут:', e && e.message);
+  }
+
+  await art;
+  // Без этого холст рисует кириллицу системным шрифтом: веб-шрифт ещё не подгружен.
+  if (document.fonts && document.fonts.load) {
+    await Promise.race([
+      Promise.all(['700', '800', '900'].map((w) => document.fonts.load(`${w} 16px Nunito`, 'Ж'))),
+      new Promise((resolve) => setTimeout(resolve, 1500))
+    ]).catch(() => {});
+  }
+  try {
+    _createBackgroundAndParticles(app);
+  } catch (e) {
+    console.warn('Background particles skipped:', e);
   }
 
   updateSplashProgress(98, 'Строим королевство котиков...');
@@ -282,10 +288,23 @@ async function initApp() {
   }
   await withTimeout(game.init(userName, userInfo), 15000, 'game.init timeout');
 
+  // Серверные рубины доезжают только до Telegram; в VK приглашённому начисляем
+  // здесь. Сервер подтверждает приглашение один раз, так что повтора не будет.
+  if (referralClaim) {
+    referralClaim.then((res) => {
+      if (!res || !res.ok) return;
+      if (platform.id === 'vk' && game.economy) {
+        game.economy.addGems(res.reward);
+        game._saveToLocalStorage();
+      }
+    });
+  }
+
   const syncCanvasSize = () => {
     const next = fitGameHeight(viewSize().w, viewSize().h);
     if (app.renderer && app.renderer.height !== next) {
       app.renderer.resize(CONFIG.GAME_WIDTH, next);
+      paintBackdrop();
       if (game && typeof game._layoutChrome === 'function') game._layoutChrome();
     }
     applyCanvasFit(app);
@@ -365,6 +384,7 @@ function _createBackgroundAndParticles(app) {
   const ground = new Graphics();
   ground.rect(0, H * 0.94, W, H * 0.06).fill({ color: 0x7cc98a });
   bgContainer.addChild(ground);
+  attachBackdrop(bgContainer);
 
   const particleCount = 28;
   const particles = [];

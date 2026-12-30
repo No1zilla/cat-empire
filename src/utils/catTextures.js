@@ -45,7 +45,7 @@ export async function loadCatTextures() {
           notifyCatTextures();
         })
         .catch((e) => {
-          console.warn(`Failed to load cat_${level}.png, fallback to emoji:`, e);
+          console.warn(`Failed to load cat_${level}, fallback to emoji:`, e);
           if (!textures[level]) textures[level] = null;
         })
     );

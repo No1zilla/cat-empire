@@ -2,11 +2,19 @@ import crypto from 'node:crypto';
 import querystring from 'node:querystring';
 
 export const PAYMENT_RUBY_PACKS = [
-  { id: 'gems_pack_10', rubies: 10, votes: 1, title: 'Старт' },
-  { id: 'gems_pack_50', rubies: 50, votes: 4, title: 'Супер' },
-  { id: 'gems_pack_150', rubies: 150, votes: 10, title: 'Империя' },
+  { id: 'gems_pack_10', rubies: 10, votes: 1, title: 'Горсть' },
+  { id: 'gems_pack_50', rubies: 50, votes: 4, title: 'Кошель' },
+  { id: 'gems_pack_150', rubies: 150, votes: 10, title: 'Ларь' },
+  { id: 'gems_pack_450', rubies: 450, votes: 25, title: 'Сокровищница' },
+  { id: 'gems_pack_1400', rubies: 1400, votes: 65, title: 'Казна империи' },
   { id: 'starter_tribute_5', rubies: 80, votes: 5, title: 'Ларец первого трона' },
-  { id: 'edict_seven_nights', rubies: 40, votes: 8, title: 'Указ семи ночей' }
+  { id: 'offer_rescue', rubies: 60, votes: 3, title: 'Сундук спасения' },
+  { id: 'edict_seven_nights', rubies: 40, votes: 8, title: 'Указ семи ночей' },
+  { id: 'perm_income_x2', rubies: 0, votes: 25, title: 'Золотой трон: двойной доход' },
+  { id: 'perm_auto_merge', rubies: 0, votes: 40, title: 'Кот-помощник навсегда' },
+  { id: 'perm_offline', rubies: 0, votes: 12, title: 'Ночной дозор' },
+  { id: 'season_pass', rubies: 0, votes: 20, title: 'Царский пропуск' },
+  { id: 'piggy_bank', rubies: 150, votes: 7, title: 'Котокопилка' }
 ];
 
 const PHOTO_URL = 'https://no1zilla.github.io/cat-empire/assets/cats/green_eyes_gift.jpg';
@@ -51,7 +59,7 @@ export function verifyVkPaymentSig(params, secret) {
 }
 
 export function packToVkItem(pack) {
-  const title = `${pack.title}: ${pack.rubies} рубинов`.slice(0, 48);
+  const title = (pack.rubies > 0 ? `${pack.title}: ${pack.rubies} рубинов` : pack.title).slice(0, 48);
   return {
     item_id: String(pack.id),
     title,

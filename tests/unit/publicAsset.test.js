@@ -39,6 +39,12 @@ export function runPublicAssetTests() {
     'котики не должны уезжать на github.io/assets/cats из iframe без слэша'
   );
 
+  assert.strictEqual(
+    catUrls[0],
+    'https://no1zilla.github.io/cat-empire/dev/assets/v2/cat_1.webp',
+    'сначала новый арт, старый PNG — только запасом'
+  );
+
   const modalSrc = readFileSync(new URL('../../src/ui/DesktopRewardModal.js', import.meta.url), 'utf8');
   assert.equal(modalSrc.includes('👀🐱'), false, 'эмодзи-фолбэк больше не подменяет кису');
   assert.ok(modalSrc.includes('drawGreenEyedCatFallback'), 'на модалке сразу рисуются зелёные глаза');

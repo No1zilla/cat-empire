@@ -1,27 +1,21 @@
 import assert from 'node:assert';
-import { Text } from 'pixi.js';
-import { mountPackCaption, RUBY_PACK_BTN_H, RUBY_PACK_BTN_GAP } from '../../src/ui/RubyShopModal.js';
-import { RUBY_PACKS } from '../../src/config/rubyShop.js';
+import { SHOP_ROW_H, SHOP_ROW_GAP, SHOP_TABS, priceLabel } from '../../src/ui/RubyShopModal.js';
+import { RUBY_PACKS, OFFERS } from '../../src/config/shopCatalog.js';
 
 export function runRubyShopHitsTests() {
-  console.log('🧪 Тестирование тапов в магазине рубинов...');
+  console.log('🧪 Тестирование раскладки лавки...');
 
-  assert.strictEqual(RUBY_PACKS.length, 3);
-  assert.ok(RUBY_PACK_BTN_H >= 70, 'Паки достаточно высокие под палец');
-  assert.strictEqual(RUBY_PACK_BTN_H + RUBY_PACK_BTN_GAP, 84, 'Шаг паков как на экране, без наезда');
+  assert.ok(SHOP_ROW_H >= 60, 'Строка товара достаточно высокая под палец');
+  assert.ok(SHOP_ROW_GAP >= 6, 'Соседние кнопки не слипаются');
+  assert.deepStrictEqual(SHOP_TABS.map((t) => t.id), ['sets', 'forever', 'rubies', 'spend']);
+  // Самая длинная вкладка обязана влезать в панель на коротком экране (700).
+  const rows = Math.max(RUBY_PACKS.length, 5);
+  assert.ok(rows * (SHOP_ROW_H + SHOP_ROW_GAP) <= 700 - 20 - 130, 'Вкладка без прокрутки влезает в панель');
 
-  const empty = new Text({ text: '' });
-  empty.visible = true;
-  const host = { children: [empty], addChild(child) { this.children.push(child); } };
+  assert.strictEqual(priceLabel(OFFERS.starter, 'vk'), '5 голосов');
+  assert.strictEqual(priceLabel(RUBY_PACKS[0], 'vk'), '1 голос');
+  assert.strictEqual(priceLabel(RUBY_PACKS[1], 'vk'), '4 голоса');
+  assert.strictEqual(priceLabel(RUBY_PACKS[0], 'telegram'), '50 ★');
 
-  mountPackCaption(host, 296, 'Старт  ·  10 рубинов', '1 голос VK  ·  2 авто-слияния', 'Fredoka, sans-serif');
-
-  assert.strictEqual(empty.visible, false, 'Пустая подпись кнопки не перекрывает пак');
-  const labels = host.children.filter((c) => c instanceof Text && c.visible);
-  assert.strictEqual(labels.length, 2);
-  assert.ok(labels.every((c) => c.eventMode === 'none'), 'Текст пака не должен есть pointer');
-  assert.ok(labels[0].text.includes('Старт'));
-  assert.ok(labels[1].text.includes('голос'));
-
-  console.log('  ✅ Подписи паков сидят на кнопке и не перехватывают тап!');
+  console.log('  ✅ Лавка: строки под палец, цены в валюте площадки!');
 }

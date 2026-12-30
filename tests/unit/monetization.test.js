@@ -39,11 +39,12 @@ function signPayment(params, secret) {
 export function runMonetizationTests() {
   console.log('🧪 Тестирование кассы: паки рубинов, 2× бустер, callback VK...');
 
-  assert.strictEqual(RUBY_PACKS.length, 3);
   assert.deepStrictEqual(RUBY_PACKS.map((pack) => pack.id), [
     'gems_pack_10',
     'gems_pack_50',
-    'gems_pack_150'
+    'gems_pack_150',
+    'gems_pack_450',
+    'gems_pack_1400'
   ]);
   assert.strictEqual(getRubyPack('gems_pack_10').rubies, 10);
   assert.strictEqual(getRubyPack('gems_pack_10').votes, 1);

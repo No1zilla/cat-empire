@@ -137,6 +137,12 @@ export class EmpireMetaService {
     return this._data.edictExpiresAt;
   }
 
+  /** Вернуть оплаченный указ из облака (другое устройство). */
+  restoreEdict(expiresAt) {
+    this._data.edictExpiresAt = Number(expiresAt) || 0;
+    this._save();
+  }
+
   isEdictActive(now = Date.now()) {
     return Number(this._data.edictExpiresAt || 0) > now;
   }

@@ -110,6 +110,20 @@ export class VkPlatform extends Platform {
     return this.service.showInviteBox();
   }
 
+  async showFriendsTop(level) {
+    return this.service.showLeaderBoard(level);
+  }
+
+  async shareStory(level) {
+    return this.service.showStory(level);
+  }
+
+  referrerId() {
+    const hash = typeof window !== 'undefined' && window.location ? String(window.location.hash || '') : '';
+    const match = hash.match(/ref_([0-9]+)/);
+    return match ? match[1] : '';
+  }
+
   async joinCommunity(groupId) {
     return this.service.joinGroup(groupId !== undefined ? groupId : this.groupId);
   }

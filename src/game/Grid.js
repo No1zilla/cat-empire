@@ -1,6 +1,5 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, FillGradient } from 'pixi.js';
 import { CONFIG } from '../config.js';
-import { woodPanel, grassPatch } from '../utils/PaintedUI.js';
 import { Cat } from './Cat.js';
 
 // Класс игрового поля 5x5 (TASK-016: getActiveCatsCount)
@@ -25,40 +24,39 @@ export class Grid extends Container {
     });
   }
 
-  // Сочная монолитная подложка игрового поля 5x5
+  // Поле: тёмный бархат в золотой раме — светлые и тёмные коты читаются одинаково.
   _drawBackground() {
-    const gridWidth = CONFIG.GRID_SIZE * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING) + CONFIG.GRID_PADDING;
-    const gridHeight = gridWidth;
+    const size = CONFIG.GRID_SIZE * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING) + CONFIG.GRID_PADDING;
+    const frame = 8;
+    const gold = new FillGradient({ type: 'linear', start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, textureSpace: 'local' });
+    gold.addColorStop(0, 0xffe9a8);
+    gold.addColorStop(0.5, 0xf0b843);
+    gold.addColorStop(1, 0xb87a1e);
 
-    // TASK-119: поле — это физический лоток, а не прямоугольник цвета. Приподнятая
-    // рама со светом сверху, внутри — утопленные ячейки. Разница в направлении
-    // градиента у рамы и ячеек и создаёт ощущение глубины.
-    // TASK-121: поле — деревянный ящик с волокном и болтами по углам. Раньше это
-    // была плашка со скруглением, то есть форма, неотличимая от любой другой.
-    // Рама выступает за сетку на 10px со всех сторон: только так дерево читается
-    // как ящик, а не как перемычки между клетками.
-    const frame = 10;
-    const tray = woodPanel(gridWidth + frame * 2, gridHeight + frame * 2, { radius: 18, color: 0xc98f4e });
-    tray.position.set(-frame, -frame);
+    const tray = new Graphics();
+    tray.roundRect(-frame, -frame + 7, size + frame * 2, size + frame * 2, 26).fill({ color: 0x1a0c33, alpha: 0.35 });
+    tray.roundRect(-frame, -frame, size + frame * 2, size + frame * 2, 26).fill(gold);
+    tray.roundRect(-3, -3, size + 6, size + 6, 21).fill(0x241752);
     this.addChild(tray);
   }
 
-  // Отрисовка 25 ячеек 5х5 с эффектом углубления и радиусом 16px
+  // 25 утопленных ячеек
   _drawCells() {
+    const velvet = new FillGradient({ type: 'linear', start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, textureSpace: 'local' });
+    velvet.addColorStop(0, 0x3a2a77);
+    velvet.addColorStop(1, 0x55409c);
+
+    const cells = new Graphics();
     for (let i = 0; i < 25; i++) {
       const col = i % 5;
       const row = Math.floor(i / 5);
-
       const x = CONFIG.GRID_PADDING + col * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING);
       const y = CONFIG.GRID_PADDING + row * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING);
-
-      const cell = grassPatch(CONFIG.CELL_SIZE, CONFIG.CELL_SIZE, {
-        radius: 14,
-        color: CONFIG.COLORS.CELL_BG || 0x7fc98a
-      });
-      cell.position.set(x, y);
-      this.addChild(cell);
+      const c = CONFIG.CELL_SIZE;
+      cells.roundRect(x, y, c, c, 16).fill(velvet);
+      cells.roundRect(x + 1, y + 1, c - 2, c - 2, 15).stroke({ color: 0xb9a3ff, width: 1.5, alpha: 0.35 });
     }
+    this.addChild(cells);
   }
 
   // Получить котика в указанном слоте
@@ -216,7 +214,8 @@ export class Grid extends Container {
   updateMatchingPairHighlights() {
     if (!this._pairGlowContainer) {
       this._pairGlowContainer = new Container();
-      this.addChildAt(this._pairGlowContainer, 3);
+      // Сразу над ячейками (рама и ячейки — два слоя), под котами.
+      this.addChildAt(this._pairGlowContainer, Math.min(2, this.children.length));
     }
     this._pairGlowContainer.removeChildren();
 
@@ -247,7 +246,7 @@ export class Grid extends Container {
         const pairGlow = new Graphics();
         pairGlow.roundRect(cellX - 2, cellY - 2, CONFIG.CELL_SIZE + 4, CONFIG.CELL_SIZE + 4, 18);
         pairGlow.stroke({ color: 0xffd700, alpha: 0.6, width: 2.0 });
-        pairGlow.fill({ color: 0xffd700, alpha: 0.12 });
+        pairGlow.fill({ color: 0xffd700, alpha: 0.05 });
         this._pairGlowContainer.addChild(pairGlow);
       }
     }
