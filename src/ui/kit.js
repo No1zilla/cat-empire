@@ -8,7 +8,7 @@ import { CONFIG } from '../config.js';
 import { UIUtils } from '../utils/UIUtils.js';
 import UIIcons from '../utils/UIIcons.js';
 import { shade } from '../utils/PaintedUI.js';
-import { artSprite } from '../utils/art.js';
+import { artSprite, loadArt, SHOP_ART } from '../utils/art.js';
 import { getCatTexture } from '../utils/catTextures.js';
 
 export const PANEL_W = 394;
@@ -101,6 +101,15 @@ export function icon(name, size) {
   if (sprite) holder.addChild(sprite);
   else if (name === 'coin') holder.addChild(UIUtils.createCoinIcon(size * 0.32));
   else holder.addChild(UIUtils.createGemIcon(size * 0.28));
+  // Картинка товара доехала: меняем только её. Пересборка всего окна съедала нажатие «купить».
+  if (!sprite && SHOP_ART.includes(`icon_${name}`)) {
+    loadArt([`icon_${name}`]).then(() => {
+      const art = !holder.destroyed && artSprite(`icon_${name}`, size);
+      if (!art) return;
+      holder.removeChildren().forEach((c) => c.destroy({ children: true }));
+      holder.addChild(art);
+    });
+  }
   return holder;
 }
 

@@ -61,7 +61,7 @@ export class RubyShopModal extends Panel {
     context.game = game;
     context.changed = onClose || (() => {});
     this.refresh();
-    loadArt(SHOP_ART).then(() => this.refresh());
+    loadArt(SHOP_ART); // остальные вкладки: картинки подставятся сами
     try { eventTracker.trackShopOpened(source); } catch (e) {}
   }
 }

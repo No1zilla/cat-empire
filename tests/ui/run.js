@@ -21,8 +21,8 @@ import { boot, probes, analyze, shrink } from './page.js';
 import { writeReport } from './report.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.join(here, 'out');
 const arg = (name, fallback) => (process.argv.find((a) => a.startsWith(`--${name}=`)) || '').split('=').slice(1).join('=') || fallback;
+const OUT = path.resolve(arg('out', path.join(here, 'out')));
 const only = arg('only', '');
 const prebuilt = process.argv.includes('--no-build');
 const workers = Number(arg('workers', 3));
