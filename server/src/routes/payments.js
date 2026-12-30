@@ -63,8 +63,10 @@ async function recordVkCharge(params) {
      WHERE event = 'iap_purchase_completed'
        AND props->>'order_id' = $1
        AND props->>'source' = 'vk_callback'
+       -- Номера тестовых и настоящих заказов могут совпасть.
+       AND COALESCE(props->>'test', 'false') = $2
      LIMIT 1`,
-    [orderId]
+    [orderId, String(event.props.test)]
   );
   if (exists.rowCount) return;
   await pool.query(

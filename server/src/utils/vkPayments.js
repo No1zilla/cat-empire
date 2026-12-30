@@ -107,6 +107,8 @@ export function buildChargeAnalyticsEvent(params = {}) {
       status: String(normalized.status || 'chargeable'),
       rubies: pack ? pack.rubies : 0,
       votes: pack ? pack.votes : 0,
+      // Тестировщики платежей не платят: такие покупки не считаем продажами.
+      test: normalized.notification_type === 'order_status_change_test',
       source: 'vk_callback'
     }
   };

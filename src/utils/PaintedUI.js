@@ -323,7 +323,7 @@ export function ribbon(width, height, color = 0xff8a5c) {
  */
 export function gameTextStyle(TextStyleCtor, { size = 14, fill = '#ffffff', outline = 0x4a2c12, outlineWidth = 3, font } = {}) {
   return new TextStyleCtor({
-    fontFamily: font || 'Fredoka, Nunito, sans-serif',
+    fontFamily: font || 'Nunito, sans-serif',
     fontSize: size,
     fontWeight: '700',
     fill,

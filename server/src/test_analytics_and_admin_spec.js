@@ -79,9 +79,10 @@ const dashboardLayer = adminRouter.stack.find(s => s.route && s.route.path === '
 assert.ok(dashboardLayer, 'Роут /dashboard должен быть объявлен');
 
 // Запрос с токеном
+process.env.ADMIN_TOKEN = 'spec-only';
 const res4 = mockRes();
 const mockReqAuth = {
-  headers: { authorization: 'Bearer cat_empire_admin_secret_token_2026' },
+  headers: { authorization: `Bearer ${process.env.ADMIN_TOKEN}` },
   query: {}
 };
 

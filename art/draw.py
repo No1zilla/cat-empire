@@ -38,6 +38,22 @@ ICONS = {
     'clan': 'heraldic blue and gold shield with a golden cat head emblem',
     'trophy': 'golden championship trophy cup with cat ears handles',
 }
+# Лавка и окна: у каждого товара своя картинка, дороже — богаче.
+SHOP = {
+    'rubies1': 'three big sparkling faceted red ruby gemstones lying together',
+    'rubies2': 'open purple velvet pouch with golden drawstring spilling many red ruby gemstones',
+    'rubies3': 'small open wooden box filled to the top with red ruby gemstones',
+    'rubies5': 'huge towering mountain of red ruby gemstones and gold coins with a golden crown on the very top',
+    'throne': 'magnificent golden royal throne with red velvet cushions and cat ears on the backrest',
+    'helper': 'cute smiling ginger kitten holding a golden magic wand with a glowing star',
+    'night': 'cute sleeping grey kitten in a blue nightcap lying on a golden crescent moon',
+    'noads': 'cute retro purple television set with a big red cross mark over its blank screen',
+    'edict': 'rolled royal parchment scroll with a red wax seal and golden handles',
+    'ticket': 'shiny golden ticket with a cat paw emblem and scalloped edges',
+    'lock': 'chubby closed golden padlock with a cat paw shaped keyhole',
+    'paw': 'cute fluffy white cat arm with one paw reaching up, pink toe beans visible, pointing upwards',
+    'feast': 'golden royal feast platter with a roasted fish, red rubies and purple grapes',
+}
 SCENE = ('stylized 3D animated mobile game background, painterly, cinematic warm lighting, rich saturated colors, depth of field, '
          'calm uncluttered soft empty center, no characters, no animals, no text, vertical composition')
 SCENES = {
@@ -74,6 +90,8 @@ def jobs():
         yield f'cat_{level}', 512, 512, f'{who}, {CAT}', 100 + level
     for name, what in ICONS.items():
         yield f'icon_{name}', 512, 512, f'{what}, {ICON}', 300 + len(name)
+    for i, (name, what) in enumerate(SHOP.items()):
+        yield f'icon_{name}', 512, 512, f'{what}, {ICON}', 700 + i
     for name, what in SCENES.items():
         yield name, 512, 896, f'{what}, {SCENE}', 41
     yield 'keyart', 640, 640, KEYART, 7

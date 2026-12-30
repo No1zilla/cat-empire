@@ -140,7 +140,7 @@ export function openKlondike(shell) {
     const bar = el('div', 'mg-actions');
     const free = Math.max(0, FREE_UNDOS - session.undos);
     bar.append(
-      button(free ? `↶ Ход назад (${free})` : `↶ Назад · 💎 ${PRICES.undo}`, 'mg-blue', () => {
+      button(free ? `Ход назад (${free})` : `Назад · 💎 ${PRICES.undo}`, 'mg-blue', () => {
         if (!session.history.length || session.won) return;
         if (session.undos >= FREE_UNDOS && !shell.spend(PRICES.undo, 'klondike_undo')) return;
         session.undos += 1;
@@ -149,7 +149,7 @@ export function openKlondike(shell) {
         save();
         render();
       }),
-      button(`💡 Подсказка · 💎 ${PRICES.hint}`, 'mg-pink', () => {
+      button(`Подсказка · 💎 ${PRICES.hint}`, 'mg-pink', () => {
         if (session.won || hint) return;
         const next = solve(session.state)?.[0] ?? moves(session.state)[0];
         if (!next) return shell.toast('Ходов не осталось');
@@ -157,7 +157,7 @@ export function openKlondike(shell) {
         hint = next;
         render();
       }),
-      button(`✨ Джокер · 💎 ${PRICES.joker}`, 'mg-pink', () => {
+      button(`Джокер · 💎 ${PRICES.joker}`, 'mg-pink', () => {
         if (session.won) return;
         const next = klondikeJoker(session.state);
         if (next && shell.spend(PRICES.joker, 'klondike_joker')) commit(next);

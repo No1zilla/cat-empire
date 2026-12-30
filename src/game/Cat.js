@@ -95,6 +95,15 @@ export class Cat extends Container {
   }
 
   /** Когда PNG доехал после эмодзи-фолбэка — перерисовать котика. */
+  /** Кот подрос на месте, без слияния. */
+  setLevel(level) {
+    this.level = level;
+    this._stopIdleAnimation();
+    this._draw();
+    this._startIdleAnimation();
+    this._setupRarityAura();
+  }
+
   refreshArt() {
     if (!getCatTexture(this.level)) return;
     const glow = this._glowColor;

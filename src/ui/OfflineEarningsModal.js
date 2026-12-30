@@ -1,5 +1,3 @@
-import { Container, Graphics, Text, TextStyle } from 'pixi.js';
-import { CONFIG } from '../config.js';
 import { UIUtils } from '../utils/UIUtils.js';
 import { getPlatform } from '../platform/index.js';
 import { isAdUserClosed } from '../api/vkAds.js';
@@ -7,182 +5,51 @@ import { eventTracker } from '../analytics/EventTracker.js';
 import { grantOfflineCoins, persistOfflineClaim, resolveOfflinePayout } from '../game/offlineClaim.js';
 import { watchAd } from '../game/rewards.js';
 import { vault } from '../game/Vault.js';
+import { Panel, button, card, catPic, centered, icon, label, rays, UI, CONTENT_W } from './kit.js';
 
-/**
- * TASK-058: Модальное окно Офлайн-Дохода «⏰ С Возвращением!» с возможностью удваивания/утраивания за VK Ads
- */
-export class OfflineEarningsModal extends Container {
-  /**
-   * @param {PIXI.Application} app 
-   * @param {Economy} economy 
-   * @param {number} baseCoins - базовый пассивный доход за время отсутствия
-   * @param {number} offlineMinutes - сколько минут провёл офлайн
-   * @param {Function} onClaimed - колбэк после зачисления средств
-   */
+/** Доход, который накопился без игрока: забрать как есть или втрое за ролик. */
+export class OfflineEarningsModal extends Panel {
   constructor(app, economy, baseCoins, offlineMinutes = 5, onClaimed) {
-    super();
-    this.app = app;
+    super(app, { title: 'С ВОЗВРАЩЕНИЕМ!', height: 500 });
     this.economy = economy;
     this.baseCoins = Math.max(10, Math.round(baseCoins || 0));
     this.tripleCoins = Math.round(this.baseCoins * 3);
     this.offlineMinutes = Math.max(1, Math.round(offlineMinutes || 1));
     this.onClaimed = onClaimed || (() => {});
-    this._statusText = null;
-
-    this._draw();
+    this.refresh();
   }
 
-  _draw() {
-    this.removeChildren();
+  draw(content) {
+    const shine = rays(110);
+    shine.position.set(CONTENT_W / 2, 110);
+    content.addChild(shine);
+    const cat = catPic(6, 190) || icon('coin', 150);
+    cat.position.set(CONTENT_W / 2, 108);
+    content.addChild(cat);
 
-    const width = CONFIG.GAME_WIDTH || 409;
-    const height = CONFIG.GAME_HEIGHT || 667;
+    const hours = Math.floor(this.offlineMinutes / 60);
+    const minutes = this.offlineMinutes % 60;
+    const time = hours ? `${hours} ч${minutes ? ` ${minutes} мин` : ''}` : `${minutes} мин`;
+    centered(content, label(`Котики трудились без тебя ${time}`, { size: 15, fill: UI.dim }), 212);
 
-    // 1. Полупрозрачный экранирующий щит (static оверлей без блокировки событий внутри модалки)
-    const overlay = new Graphics();
-    overlay.rect(0, 0, width, height);
-    overlay.fill({ color: 0x07040d, alpha: 0.88 });
-    overlay.eventMode = 'static';
-    this.addChild(overlay);
+    const plate = card(CONTENT_W - 60, 56, { highlight: true });
+    plate.position.set(30, 238);
+    const sum = label(`+${this._formatNum(this.baseCoins)}`, { size: 28, weight: '900' });
+    sum.anchor.set(0.5);
+    sum.position.set(CONTENT_W / 2 + 20, 265);
+    const coin = icon('coin', 42);
+    coin.position.set(sum.x - sum.width / 2 - 28, 265);
+    content.addChild(plate, sum, coin);
 
-    // 2. Окно в стиле Glassmorphism
-    const modalW = 340;
-    const modalH = 340;
-    const modalX = (width - modalW) / 2;
-    const modalY = (height - modalH) / 2;
-
-    const bg = new Graphics();
-    bg.roundRect(modalX, modalY, modalW, modalH, 20);
-    bg.fill(0x15102a);
-    bg.stroke({ color: 0xffd700, width: 2.5 });
-    this.addChild(bg);
-
-    const font = CONFIG.FONT_FAMILY || 'Fredoka, sans-serif';
-
-    // 3. Иконка Часов / Награды
-    const clockIcon = new Text({
-      text: '⏰',
-      style: new TextStyle({ fontSize: 44 })
-    });
-    clockIcon.anchor.set(0.5);
-    clockIcon.position.set(width / 2, modalY + 38);
-    this.addChild(clockIcon);
-
-    // 4. Заголовок
-    const titleStyle = new TextStyle({
-      fontFamily: font,
-      fontSize: 20,
-      fontWeight: 'bold',
-      fill: '#ffffff',
-      dropShadow: { color: '#000000', alpha: 0.6, blur: 3 }
-    });
-    const title = new Text({ text: 'С ВОЗВРАЩЕНИЕМ!', style: titleStyle });
-    title.anchor.set(0.5);
-    title.position.set(width / 2, modalY + 76);
-    this.addChild(title);
-
-    // 5. Подзаголовок (время отсутствия)
-    const timeStr = this.offlineMinutes >= 60 
-      ? `${Math.floor(this.offlineMinutes / 60)} ч ${this.offlineMinutes % 60} мин`
-      : `${this.offlineMinutes} мин`;
-
-    const subStyle = new TextStyle({
-      fontFamily: font,
-      fontSize: 13,
-      fill: '#a0a7ba',
-      align: 'center'
-    });
-    const subText = new Text({
-      text: `Котики работали без вас ${timeStr} и накопили:`,
-      style: subStyle
-    });
-    subText.anchor.set(0.5);
-    subText.position.set(width / 2, modalY + 104);
-    this.addChild(subText);
-
-    // 6. Плашка базового дохода
-    const baseBoxW = 280;
-    const baseBoxH = 46;
-    const baseBoxX = (width - baseBoxW) / 2;
-    const baseBoxY = modalY + 128;
-
-    const baseBoxBg = new Graphics();
-    baseBoxBg.roundRect(baseBoxX, baseBoxY, baseBoxW, baseBoxH, 14);
-    baseBoxBg.fill(0x221a42);
-    baseBoxBg.stroke({ color: 0xffd700, alpha: 0.5, width: 1.5 });
-    this.addChild(baseBoxBg);
-
-    const formattedBase = this._formatNum(this.baseCoins);
-    const amountStyle = new TextStyle({
-      fontFamily: font,
-      fontSize: 22,
-      fontWeight: 'bold',
-      fill: '#ffd700',
-      dropShadow: { color: '#000000', alpha: 0.5, blur: 2 }
-    });
-    const amountText = new Text({ text: `+${formattedBase}`, style: amountStyle });
-    amountText.anchor.set(0, 0.5);
-    
-    const coinIcon = UIUtils.createCoinIcon(12);
-    const totalW = amountText.width + 28;
-    const startX = (width - totalW) / 2;
-
-    amountText.position.set(startX, baseBoxY + 23);
-    coinIcon.position.set(startX + amountText.width + 14, baseBoxY + 23);
-
-    this.addChild(amountText);
-    this.addChild(coinIcon);
-
-    // 7. Кнопка «🎬 ЗАБРАТЬ x3» (Сочно-зелёная с монетами)
-    const formattedTriple = this._formatNum(this.tripleCoins);
-    const btnW = 280;
-    const btnH = 50;
-
-    const x3Btn = UIUtils.createButton(
-      (width - btnW) / 2,
-      modalY + 192,
-      btnW,
-      btnH,
-      `${vault.has('noads') ? '✨' : '🎬'} ЗАБРАТЬ x3 (${formattedTriple} 💰)`,
-      0x2ecc71,
-      async () => {
-        await this._handleClaim(true);
-      }
-    );
-    this.addChild(x3Btn);
-
-    // 8. Кнопка «Забрать обычно»
-    const claimNormalBtn = UIUtils.createButton(
-      (width - btnW) / 2,
-      modalY + 256,
-      btnW,
-      40,
-      `Забрать обычно (+${formattedBase} 💰)`,
-      0x7f8c8d,
-      async () => {
-        await this._handleClaim(false);
-      }
-    );
-    this.addChild(claimNormalBtn);
-
-    this._statusText = new Text({
-      text: '',
-      style: new TextStyle({
-        fontFamily: font,
-        fontSize: 11,
-        fill: '#a0a7ba',
-        align: 'center'
-      })
-    });
-    this._statusText.anchor.set(0.5);
-    this._statusText.position.set(width / 2, modalY + 308);
-    this.addChild(this._statusText);
+    content.addChild(button(10, 310, CONTENT_W - 20, 58, `Забрать ×3: ${this._formatNum(this.tripleCoins)}`, UI.green, () => this._handleClaim(true), {
+      size: 19, glyph: vault.has('noads') ? undefined : 'video'
+    }));
+    content.addChild(button(80, 380, CONTENT_W - 160, 42, `Забрать ${this._formatNum(this.baseCoins)}`, UI.grey, () => this._handleClaim(false)));
   }
 
-  _setStatus(text) {
-    if (this._statusText && !this._statusText.destroyed) {
-      this._statusText.text = text || '';
-    }
+  /** Крестик не должен сжигать накопленное: закрыл — получил обычную сумму. */
+  close() {
+    this._handleClaim(false);
   }
 
   _formatNum(n) {
@@ -197,7 +64,7 @@ export class OfflineEarningsModal extends Container {
     if (isTriple) {
       const hasBridge = getPlatform().capabilities.ads;
       if (hasBridge) {
-        this._setStatus('Ищем рекламу…');
+        this.toast('Ищем ролик…');
         eventTracker.trackAdRequested('offline_bonus');
         const adRes = await watchAd();
         if (adRes && adRes.success) {
@@ -212,7 +79,6 @@ export class OfflineEarningsModal extends Container {
             eventTracker.trackAdFailed('offline_bonus', reason, { format: adRes && adRes.format ? adRes.format : '' });
           }
           this._isClaiming = false;
-          this._setStatus('');
           const stage = (this.app && this.app.stage) ? this.app.stage : (window.game && window.game.app ? window.game.app.stage : this.parent);
           if (stage) {
             UIUtils.showToast(stage, 'Реклама не открылась. Забери обычные монеты.');
@@ -245,7 +111,7 @@ export class OfflineEarningsModal extends Container {
 
     const stage = (this.app && this.app.stage) ? this.app.stage : (window.game && window.game.app ? window.game.app.stage : this.parent);
     if (stage) {
-      UIUtils.showToast(stage, `+${this._formatNum(earned)} 💰 начислено! ⚡`);
+      UIUtils.showToast(stage, `+${this._formatNum(earned)} монет`);
     }
 
     this._close();
@@ -253,10 +119,7 @@ export class OfflineEarningsModal extends Container {
   }
 
   _close() {
-    if (this.parent) {
-      this.parent.removeChild(this);
-    }
-    this.destroy({ children: true });
+    super.close();
   }
 }
 

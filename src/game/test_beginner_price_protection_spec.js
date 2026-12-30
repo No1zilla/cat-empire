@@ -25,7 +25,7 @@ async function runBeginnerProtectionTests() {
   console.log('✅ ТЕСТ 1 УСПЕШНО ПРОЙДЕН!\n');
 
   console.log('📌 ТЕСТ 2: Проверка стоимости 1-го котика после защиты новичка');
-  const catCost = BALANCE.calculateCatCost(normalized.totalCatsBought);
+  const catCost = BALANCE.calculateCatCost(normalized.maxCatLevel, 8);
   console.log('   Стоимость котика:', catCost, '💰 (Вместо 1300 💰!)');
 
   console.assert(catCost <= 30, '❌ Цена котика для новичка 1-го уровня не должна превышать 30 монет');

@@ -1,7 +1,7 @@
 /** Турнир недели, прайд и друзья. */
 import { completeMissions } from '../game/missions.js';
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { Panel, label, button, card, row, icon, UI, CONTENT_W } from './kit.js';
+import { Panel, label, button, card, row, icon, catPic, rays, UI, CONTENT_W } from './kit.js';
 import { socialApi } from '../api/social.js';
 import { PRIDE_FIRST, PRIDE_SECOND, PRIDE_COLORS, GIFT_MINUTES, CHAT_PHRASES } from '../config/social.js';
 import { OFFERS } from '../config/shopCatalog.js';
@@ -52,12 +52,37 @@ function note(content, text, y = 20) {
   return node;
 }
 
+/** Пустой экран: котики и одна фраза вместо голого листа. */
+function emptyState(content, text) {
+  const shine = rays(130);
+  shine.position.set(CONTENT_W / 2, 170);
+  content.addChild(shine);
+  [[2, -86, 184, 130], [3, 86, 184, 130], [1, 0, 172, 176]].forEach(([level, dx, y, size]) => {
+    const cat = catPic(level, size);
+    if (!cat) return;
+    cat.position.set(CONTENT_W / 2 + dx, y);
+    content.addChild(cat);
+  });
+  const words = note(content, text, 284);
+  words.style.fill = UI.text;
+  words.style.fontSize = 16;
+}
+
+/** Длинное имя обрезаем многоточием: сжатое до 7 пикселей не прочитать. */
+function fitName(node, max) {
+  let text = node.text;
+  while (node.width > max && text.length > 3) {
+    text = text.slice(0, -1);
+    node.text = `${text.trim()}…`;
+  }
+}
+
 function scoreLine(content, y, left, right, highlight) {
   const box = new Container();
   box.position.set(0, y);
   box.addChild(card(CONTENT_W, 34, { highlight }));
   const name = label(left, { size: 13 });
-  if (name.width > 250) name.scale.set(250 / name.width);
+  fitName(name, 250);
   name.position.set(12, 8);
   box.addChild(name);
   const value = label(right, { size: 13, fill: UI.gold });
@@ -86,12 +111,12 @@ function render(content, tab, panel, ctx) {
     return;
   }
   if (ctx.loading) {
-    note(content, 'Зовём котов со всего двора…');
+    emptyState(content, 'Зовём котов со всего двора…');
     return;
   }
   if (!ctx.data) {
-    note(content, 'Нет связи с сервером. Слияния считаются и без него — очки уйдут, когда связь вернётся.');
-    content.addChild(button(90, 90, CONTENT_W - 180, 40, 'Повторить', UI.blue, () => {
+    emptyState(content, 'Двор сейчас не отвечает. Твои слияния не пропадут: очки уйдут, когда связь вернётся.');
+    content.addChild(button(90, 366, CONTENT_W - 180, 40, 'Повторить', UI.blue, () => {
       ctx.loading = true;
       panel.refresh();
       panel.load();
@@ -110,7 +135,7 @@ function renderCup(content, panel, ctx) {
   const head = label(`Кто больше сольёт за неделю · осталось ${left}`, { size: 13 });
   content.addChild(head);
   const prizes = label('Призы: 1-е место 100 рубинов, 2–3: 60, 4–10: 30, 11–50: 10, остальным с 20 очками: 3.', {
-    size: 11, fill: UI.dim, wrap: CONTENT_W, weight: '600'
+    size: 11, fill: UI.dim, wrap: CONTENT_W, weight: '700'
   });
   prizes.position.set(0, 20);
   content.addChild(prizes);
@@ -239,7 +264,7 @@ function renderOwnPride(content, panel, ctx) {
   sub.position.set(52, 27);
   content.addChild(sub);
 
-  content.addChild(button(CONTENT_W - 100, 4, 100, 34, '💬 Чат', UI.blue, () => {
+  content.addChild(button(CONTENT_W - 100, 4, 100, 34, 'Чат', UI.blue, () => {
     ctx.chat = true;
     panel.refresh();
   }, { size: 13 }));
@@ -253,14 +278,14 @@ function renderOwnPride(content, panel, ctx) {
     box.position.set(0, y);
     box.addChild(card(CONTENT_W, 54, { highlight: m.me }));
     const who = label(m.me ? 'Ты' : m.name, { size: 14 });
-    if (who.width > 150) who.scale.set(150 / who.width);
+    fitName(who, 150);
     who.position.set(12, 8);
     box.addChild(who);
     const what = label(`ур. ${m.level} · очки ${m.score}`, { size: 11, fill: UI.dim });
     what.position.set(12, 30);
     box.addChild(what);
     if (!m.me) {
-      box.addChild(button(174, 9, 92, 36, m.gifted ? '✓ Подарен' : 'Подарить', UI.pink, () => act(
+      box.addChild(button(174, 9, 92, 36, m.gifted ? 'Подарен' : 'Подарить', UI.pink, () => act(
         panel,
         socialApi.gift(m.id),
         () => { completeMissions('gift'); panel.toast('Подарок отправлен'); }
@@ -352,11 +377,12 @@ function renderFriends(content, panel, ctx) {
   const { game } = ctx;
   const vk = platform.id === 'vk';
   let y = giftsButton(content, panel, ctx, ctx.data?.gifts || 0, 0);
+  const h = Math.min(76, (panel.contentH - y) / 7 - 6);
   const add = (art, title, subtitle, action, onTap, disabled = false) => {
-    const line = row({ art, title, subtitle, h: 58, action: { label: action, color: UI.blue, onTap, disabled } });
+    const line = row({ art, title, subtitle, h, action: { label: action, color: UI.blue, onTap, disabled } });
     line.position.set(0, y);
     content.addChild(line);
-    y += 64;
+    y += h + 6;
   };
 
   if (vk) {

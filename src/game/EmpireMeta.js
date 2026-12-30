@@ -55,11 +55,15 @@ export class EmpireMetaService {
     try {
       const raw = JSON.parse(this.storage.getItem(STORAGE_KEY) || 'null');
       if (!raw || typeof raw !== 'object') return { ...DEFAULTS, bestByWorld: { 1: 1 } };
-      return {
+      const data = {
         ...DEFAULTS,
         ...raw,
         bestByWorld: { 1: 1, ...(raw.bestByWorld || {}) }
       };
+      // Кото-Бог получен, а мир прежний: окно с полётом не дошло до игрока
+      // (падало или закрыли вкладку). Возвращаем кнопку портала.
+      if (Number(data.godClaimedWorld) > 0 && Number(data.godClaimedWorld) === Number(data.worldIndex)) data.pendingFlight = true;
+      return data;
     } catch (e) {
       return { ...DEFAULTS, bestByWorld: { 1: 1 } };
     }

@@ -9,6 +9,7 @@ import { isDesktopVK } from '../services/PlatformService.js';
 import { storageService } from '../services/StorageService.js';
 import { watchAd } from '../game/rewards.js';
 import { vault } from '../game/Vault.js';
+import { card, catPic, label } from './kit.js';
 
 /**
  * Всплывающее модальное окно с полноценным 60 FPS анимированным рекламным видеоплеером VK
@@ -90,36 +91,41 @@ export class AdModal extends Container {
     const H = CONFIG.GAME_HEIGHT || 667;
 
     const overlay = new Graphics();
-    overlay.rect(0, 0, W, H);
-    overlay.fill({ color: 0x07040d, alpha: 0.72 });
+    overlay.rect(0, 0, W, H).fill({ color: 0x1a0b2e, alpha: 0.72 });
     overlay.eventMode = 'static';
     overlay.zIndex = 1;
     this.addChild(overlay);
 
-    const hint = new Text({
-      text: isDesktopVK()
-        ? 'Загружаем ролик...\nНа компьютере сначала полноэкранная'
-        : 'Загружаем ролик...',
-      style: new TextStyle({
-        fontFamily: 'Arial, sans-serif',
-        fontSize: 18,
-        fontWeight: '700',
-        fill: 0xffffff,
-        align: 'center',
-        wordWrap: true,
-        wordWrapWidth: 280
-      })
-    });
-    hint.anchor.set(0.5);
-    hint.x = W / 2;
-    hint.y = H / 2 - 24;
+    const desk = isDesktopVK();
+    const plate = card(300, desk ? 236 : 210, { highlight: false });
+    plate.position.set(W / 2 - 150, H / 2 - 150);
+    plate.zIndex = 2;
+    this.addChild(plate);
+    const cat = catPic(2, 120);
+    if (cat) {
+      cat.position.set(W / 2, H / 2 - 82);
+      cat.zIndex = 2;
+      this.addChild(cat);
+      const started = performance.now();
+      const bounce = () => {
+        if (cat.destroyed) return;
+        const t = (performance.now() - started) / 260;
+        cat.y = H / 2 - 82 - Math.abs(Math.sin(t)) * 14;
+        cat.rotation = Math.sin(t) * 0.08;
+        requestAnimationFrame(bounce);
+      };
+      bounce();
+    }
+    const hint = label(desk ? 'Сейчас будет ролик…\nНа компьютере он на весь экран' : 'Сейчас будет ролик…', { size: 17, align: 'center', wrap: 270 });
+    hint.anchor.set(0.5, 0);
+    hint.position.set(W / 2, H / 2 - 4);
     hint.zIndex = 2;
     this.addChild(hint);
 
     // Площадка может не ответить вовсе: не держим игрока взаперти. Досмотрит позже — награда всё равно придёт.
     setTimeout(() => {
       if (this.destroyed) return;
-      const skip = UIUtils.createButton(W / 2 - 70, H / 2 + 34, 140, 40, 'Не ждать', 0x6b5b95, () => {
+      const skip = UIUtils.createButton(W / 2 - 80, H / 2 + (desk ? 104 : 78), 160, 44, 'Не ждать', 0xb08d68, () => {
         this._hidden = true;
         this.visible = false;
       });
@@ -320,7 +326,7 @@ export class AdModal extends Container {
       fontWeight: 'bold',
       fill: '#ffffff'
     });
-    const liveBadge = new Text({ text: '🔴 LIVE AD', style: liveBadgeStyle });
+    const liveBadge = new Text({ text: 'РЕКЛАМА', style: liveBadgeStyle });
     liveBadge.position.set(screenX + 22, screenY + 16);
     videoScene.addChild(liveBadge);
 
@@ -345,7 +351,7 @@ export class AdModal extends Container {
       align: 'center',
       dropShadow: { color: '#000000', alpha: 0.8, blur: 4, distance: 2 }
     });
-    const bannerText = new Text({ text: '👑 ИМПЕРИЯ КОТИКОВ 👑', style: bannerStyle });
+    const bannerText = new Text({ text: 'ИМПЕРИЯ КОТИКОВ', style: bannerStyle });
     bannerText.anchor.set(0.5, 0.5);
     bannerText.position.set(W / 2, screenY + 180);
     videoScene.addChild(bannerText);
@@ -436,11 +442,11 @@ export class AdModal extends Container {
       secondsLeft = Math.max(0, Math.ceil(totalDuration - elapsed));
 
       if (this.customTitle) {
-        timerText.text = secondsLeft > 0 ? `${this.customTitle} ${secondsLeft} сек` : 'Заполняем котиками... 📦';
+        timerText.text = secondsLeft > 0 ? `${this.customTitle} ${secondsLeft} сек` : 'Заполняем котиками...';
       } else if (this.rewardGems > 0) {
-        timerText.text = secondsLeft > 0 ? `Вознаграждение через: ${secondsLeft} сек` : 'Начисляем награду... 🎉';
+        timerText.text = secondsLeft > 0 ? `Вознаграждение через: ${secondsLeft} сек` : 'Начисляем награду...';
       } else {
-        timerText.text = secondsLeft > 0 ? `Авто-соединение через: ${secondsLeft} сек` : 'Соединяем котиков... ⚡';
+        timerText.text = secondsLeft > 0 ? `Авто-соединение через: ${secondsLeft} сек` : 'Соединяем котиков...';
       }
       updateFill(progress);
 

@@ -1,9 +1,7 @@
-import { Sprite, Container, Graphics, Text, TextStyle } from 'pixi.js';
-import { getCatTexture } from '../utils/catTextures.js';
-import { icon } from './kit.js';
-import { CONFIG } from '../config.js';
+import { Container, Graphics } from 'pixi.js';
+import { Panel, button, card, catPic, centered, icon, label, UI, CONTENT_W } from './kit.js';
+import UIIcons from '../utils/UIIcons.js';
 import { UIUtils } from '../utils/UIUtils.js';
-import { TOKENS } from '../styles/design-tokens.js';
 import { DAILY_REWARD_TABLE, dailyRewardsService } from '../game/DailyRewards.js';
 import { isAdUserClosed } from '../api/vkAds.js';
 import { eventBus } from '../utils/EventBus.js';
@@ -11,209 +9,85 @@ import { eventTracker } from '../analytics/EventTracker.js';
 import { watchAd } from '../game/rewards.js';
 import { vault } from '../game/Vault.js';
 
-/**
- * Монета на кнопке справа от подписи. createButton центрует свой Text,
- * поэтому сдвигаем его влево ровно на половину блока «зазор + монета».
- */
-function attachCoinToButton(btn, btnW, btnH, radius = 7, gap = 4) {
-  const label = btn.children.find((c) => c instanceof Text);
-  if (!label) return btn;
-  const shift = (gap + radius * 2) / 2;
-  label.position.set(btnW / 2 - shift, btnH / 2);
-  const icon = UIUtils.createCoinIcon(radius);
-  icon.position.set(label.position.x + label.width / 2 + gap + radius, btnH / 2);
-  btn.addChild(icon);
-  return btn;
-}
+const TILE_W = 85;
+const TILE_H = 112;
+const TILE_GAP = 7;
 
-/**
- * Окно 7-дневного календаря подарков.
- */
-export class DailyRewardsModal extends Container {
+/** Календарь подарков на семь дней. */
+export class DailyRewardsModal extends Panel {
   constructor(app, economy, onClaimed, onClose) {
-    super();
-    this.app = app;
+    super(app, { title: 'ПОДАРОК ДНЯ', height: 468, onClose });
     this.economy = economy;
     this.onClaimed = onClaimed || (() => {});
-    this.onClose = onClose || (() => {});
     this._claimedReward = null;
-    this.eventMode = 'static';
-    this.zIndex = 999999;
-    this._draw();
+    this.refresh();
   }
 
-  _draw() {
-    this.removeChildren();
-    const W = CONFIG.GAME_WIDTH;
-    const H = CONFIG.GAME_HEIGHT;
+  draw(content) {
     const state = dailyRewardsService.getState();
-    const font = TOKENS.typography.fontFamily;
-
-    const overlay = new Graphics();
-    overlay.rect(0, 0, W, H);
-    overlay.fill({ color: 0x07040d, alpha: 0.88 });
-    overlay.eventMode = 'static';
-    overlay.on('pointerdown', (e) => e.stopPropagation());
-    this.addChild(overlay);
-
-    const modalW = 360;
-    const modalH = 470;
-    const modalX = (W - modalW) / 2;
-    const modalY = (H - modalH) / 2;
-
-    const bg = new Graphics();
-    bg.roundRect(modalX, modalY, modalW, modalH, 20);
-    bg.fill(0x15102A);
-    bg.stroke({ color: 0xFFD15C, width: 2.5 });
-    this.addChild(bg);
-
-    const title = new Text({
-      text: '🎁 ЕЖЕДНЕВНЫЙ ПОДАРОК',
-      style: new TextStyle({
-        fontFamily: font,
-        fontSize: 18,
-        fontWeight: 'bold',
-        fill: '#ffffff',
-        dropShadow: { color: '#000000', alpha: 0.6, blur: 3 }
-      })
-    });
-    title.anchor.set(0.5);
-    title.position.set(W / 2, modalY + 32);
-    this.addChild(title);
-
     const streak = state.streak || 0;
-    const sub = new Text({
-      text: streak > 0 ? `Серия: ${streak} дн. подряд` : 'Заходи каждый день — награда растёт',
-      style: new TextStyle({ fontFamily: font, fontSize: 12, fill: TOKENS.colors.textSecondary })
-    });
-    sub.anchor.set(0.5);
-    sub.position.set(W / 2, modalY + 56);
-    this.addChild(sub);
-
-    const cardW = 72;
-    const cardH = 86;
-    const gap = 10;
-    const cols = 4;
-    const gridW = cols * cardW + (cols - 1) * gap;
-    const startX = modalX + (modalW - gridW) / 2;
-    const startY = modalY + 80;
+    centered(content, label(streak > 0 ? `Ты с нами ${streak} ${UIUtils.plural(streak, 'день', 'дня', 'дней')} подряд` : 'Заходи каждый день — подарки всё лучше', {
+      size: 14, fill: UI.dim
+    }), 0);
 
     DAILY_REWARD_TABLE.forEach((reward, index) => {
-      const day = index + 1;
-      const col = index % cols;
-      const row = Math.floor(index / cols);
-      const x = startX + col * (cardW + gap);
-      const y = startY + row * (cardH + gap);
-      const isCurrent = day === state.currentDay;
-      const isPast = state.claimedToday ? day <= state.currentDay : day < state.currentDay;
-
-      const card = new Graphics();
-      card.roundRect(x, y, cardW, cardH, 12);
-      card.fill(isCurrent ? 0x2d2158 : 0x1a1638);
-      card.stroke({
-        color: isCurrent ? 0xFFD15C : (isPast ? 0x2ecc71 : 0x271F4F),
-        width: isCurrent ? 2 : 1.5
-      });
-      this.addChild(card);
-
-      const dayLabel = new Text({
-        text: `День ${day}`,
-        style: new TextStyle({ fontFamily: font, fontSize: 11, fontWeight: 'bold', fill: '#ffffff' })
-      });
-      dayLabel.anchor.set(0.5);
-      dayLabel.position.set(x + cardW / 2, y + 16);
-      this.addChild(dayLabel);
-
-      const texture = reward.catLevel ? getCatTexture(reward.catLevel) : null;
-      let picture;
-      if (texture) {
-        picture = new Sprite(texture);
-        picture.anchor.set(0.5);
-        picture.width = picture.height = 40;
-      } else {
-        picture = icon(reward.coins > 0 ? 'coin' : reward.gems > 0 ? 'ruby' : 'gift', 38);
-      }
-      picture.position.set(x + cardW / 2, y + 45);
-      this.addChild(picture);
-
-      // Под картинкой — только число: название уже видно по значку.
-      const amount = reward.coins > 0
-        ? reward.label
-        : reward.catLevel
-          ? `ур. ${reward.catLevel}${reward.gems ? ` +${reward.gems}` : ''}`
-          : `${reward.gems}`;
-      const prize = new Text({
-        text: amount,
-        style: new TextStyle({ fontFamily: font, fontSize: 12, fontWeight: 'bold', fill: isCurrent ? '#FFD15C' : '#ffffff' })
-      });
-      prize.anchor.set(0.5);
-      prize.position.set(x + cardW / 2, y + 74);
-      this.addChild(prize);
-
-      if (isPast) {
-        const check = new Text({
-          text: '✓',
-          style: new TextStyle({ fontFamily: font, fontSize: 14, fill: '#2ecc71', fontWeight: 'bold' })
-        });
-        check.anchor.set(0.5);
-        check.position.set(x + cardW - 10, y + 12);
-        this.addChild(check);
-      }
+      const tile = this._tile(reward, index + 1, state);
+      tile.position.set((index % 4) * (TILE_W + TILE_GAP), 28 + Math.floor(index / 4) * (TILE_H + TILE_GAP));
+      content.addChild(tile);
     });
 
-    const statusY = modalY + 280;
+    const y = 28 + (TILE_H + TILE_GAP) * 2 + 10;
     if (state.claimedToday) {
-      const done = new Text({
-        text: 'Подарок за сегодня уже получен!\nВозвращайся завтра 🐱',
-        style: new TextStyle({
-          fontFamily: font,
-          fontSize: 13,
-          fill: '#2ecc71',
-          align: 'center'
-        })
-      });
-      done.anchor.set(0.5);
-      done.position.set(W / 2, statusY + 24);
-      this.addChild(done);
-    } else {
-      const claimW = modalW - 60;
-      const claimH = 46;
-      const claimBtn = UIUtils.createButton(
-        modalX + 30,
-        statusY,
-        claimW,
-        claimH,
-        `ЗАБРАТЬ • ${state.reward.label}`,
-        0xFF6B6B,
-        () => this._claim(false)
-      );
-      if (state.reward.coins > 0) {
-        attachCoinToButton(claimBtn, claimW, claimH);
-      }
-      this.addChild(claimBtn);
+      centered(content, label('Сегодняшний подарок уже у тебя.\nСледующий ждёт завтра!', { size: 16, fill: UI.income, align: 'center' }), y + 6);
+      content.addChild(button(90, y + 66, CONTENT_W - 180, 48, 'Хорошо', UI.green, () => this.close(), { size: 17 }));
+      return;
+    }
+    content.addChild(button(20, y, CONTENT_W - 40, 58, 'Забрать подарок', UI.green, () => this._claim(false), { size: 20 }));
+    content.addChild(button(60, y + 68, CONTENT_W - 120, 46, vault.has('noads') ? 'Забрать ×2' : 'Забрать ×2 за ролик', UI.purple, () => this._claim(true), {
+      size: 16, glyph: vault.has('noads') ? undefined : 'video'
+    }));
+  }
 
-      const adBtn = UIUtils.createButton(
-        modalX + 30,
-        statusY + 56,
-        modalW - 60,
-        40,
-        vault.has('noads') ? '✨ Забрать x2' : '🎬 Забрать x2 за рекламу',
-        0xA55EEA,
-        () => this._claim(true)
-      );
-      this.addChild(adBtn);
+  _tile(reward, day, state) {
+    const box = new Container();
+    const w = day === 7 ? TILE_W * 2 + TILE_GAP : TILE_W;
+    const current = day === state.currentDay && !state.claimedToday;
+    const past = state.claimedToday ? day <= state.currentDay : day < state.currentDay;
+    box.addChild(card(w, TILE_H, { highlight: current || day === 7 }));
+
+    const head = label(`День ${day}`, { size: 13, fill: current ? UI.gold : UI.dim });
+    head.anchor.set(0.5, 0);
+    head.position.set(w / 2, 6);
+    box.addChild(head);
+
+    const size = day === 7 ? 78 : 58;
+    const pic = (reward.catLevel && catPic(reward.catLevel, size)) || icon(reward.coins > 0 ? 'coin' : reward.gems > 0 ? 'ruby' : 'gift', size);
+    pic.position.set(w / 2, 56);
+    box.addChild(pic);
+
+    const amount = reward.catLevel
+      ? `Кот ${reward.catLevel} ур.${reward.gems ? ` +${reward.gems}` : ''}`
+      : reward.coins > 0 ? reward.label : `${reward.gems}`;
+    const prize = label(amount, { size: 15, weight: '900', fit: w - 10 });
+    prize.anchor.set(0.5);
+    prize.position.set(w / 2, TILE_H - 16);
+    box.addChild(prize);
+    if (reward.catLevel && reward.gems) {
+      const gem = icon('ruby', 18);
+      prize.x -= 10;
+      gem.position.set(prize.x + prize.width / 2 + 11, TILE_H - 16);
+      box.addChild(gem);
     }
 
-    const closeBtn = UIUtils.createButton(
-      modalX + (modalW - 140) / 2,
-      modalY + modalH - 48,
-      140,
-      34,
-      'ЗАКРЫТЬ',
-      0x3d356c,
-      () => this._close()
-    );
-    this.addChild(closeBtn);
+    if (past) {
+      pic.alpha = 0.45;
+      const done = new Graphics();
+      done.circle(w / 2, 56, 19).fill(0x2fbf6b).stroke({ color: 0xffffff, width: 3 });
+      const tick = UIIcons.check(26, 0xffffff);
+      tick.position.set(w / 2 - 13, 43);
+      box.addChild(done, tick);
+    }
+    return box;
   }
 
   async _claim(doubleWithAd) {
@@ -262,15 +136,7 @@ export class DailyRewardsModal extends Container {
     if (typeof this.onClaimed === 'function') {
       this.onClaimed(this._claimedReward);
     }
-    this._draw();
-  }
-
-  _close() {
-    if (typeof this.onClose === 'function') {
-      this.onClose();
-    }
-    if (this.parent) this.parent.removeChild(this);
-    this.destroy({ children: true });
+    this.refresh();
   }
 }
 

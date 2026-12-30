@@ -1,8 +1,8 @@
 import { addButtonArt, TEXT_SHIFT } from '../utils/art.js';
 import { Container, Graphics, Text, TextStyle, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
+import { glossyButton } from '../utils/PaintedUI.js';
 import { UIUtils } from '../utils/UIUtils.js';
-import { quoteFillAll } from '../game/fillAllPurchase.js';
 import { ACTION_BTN_W, ACTION_BTN_H } from './actionRowLayout.js';
 import { eventTracker } from '../analytics/EventTracker.js';
 
@@ -17,8 +17,6 @@ export class FillAllButton extends Container {
     this.economy = economy;
     this.onTriggerFillAll = onTriggerFillAll || (async () => {});
 
-    this._btnBg = null;
-    this._shadowBg = null;
     this._btnText = null;
     this._subContainer = null;
     this._warningText = null;
@@ -37,7 +35,7 @@ export class FillAllButton extends Container {
   getFillData() {
     if (!this.grid || !this.economy) return { count: 0, cost: 0, fullCost: 0, freeSlotsCount: 0 };
     const freeSlotsCount = this.grid.slots.filter((slot) => slot === null).length;
-    return quoteFillAll(freeSlotsCount, this.economy.coins, this.economy.totalCatsBought || 0);
+    return this.economy.quoteFill(freeSlotsCount);
   }
 
   updateLabel() {
@@ -54,20 +52,20 @@ export class FillAllButton extends Container {
 
     if (this._btnText) {
       this._btnText.text = 'Заполнить';
-      this._btnText.style.fontSize = 13;
+      this._btnText.style.fontSize = 14;
       this._btnText.position.set(btnWidth / 2 + TEXT_SHIFT, 6);
     }
     const subStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 10,
-      fontWeight: 'bold',
+      fontSize: 13,
+      fontWeight: '900',
       fill: '#ffffff',
       dropShadow: { color: '#000000', alpha: 0.4, blur: 2, distance: 1 }
     });
 
     if (freeSlotsCount === 0) {
-      const textStyle = new TextStyle({ ...subStyle, fill: '#e5e7eb' });
-      const textObj = new Text({ text: 'ЗАПОЛНЕНО', style: textStyle });
+      const textStyle = subStyle;
+      const textObj = new Text({ text: 'мест нет', style: textStyle });
       textObj.anchor.set(0.5, 0.5);
       textObj.position.set(0, 0);
       this._subContainer.addChild(textObj);
@@ -107,30 +105,13 @@ export class FillAllButton extends Container {
     this._innerContainer.position.set(btnWidth / 2, btnHeight / 2);
     this.addChild(this._innerContainer);
 
-    // 1. Сочная 3D тень (Янтарно-оранжевый тёмный подтон)
-    this._shadowBg = new Graphics();
-    this._shadowBg.roundRect(0, 4, btnWidth, btnHeight, 14);
-    this._shadowBg.fill(0xb35400);
-    this._innerContainer.addChild(this._shadowBg);
-
-    // 2. Основная яркая янтарно-золотая карточка
-    this._btnBg = new Graphics();
-    this._btnBg.roundRect(0, 0, btnWidth, btnHeight, 14);
-    this._btnBg.fill(0xff9f43);
-    this._btnBg.stroke({ color: '#ffffff', alpha: 0.6, width: 2.0 });
-    this._innerContainer.addChild(this._btnBg);
-
-    // 3. Блик сверху
-    const shine = new Graphics();
-    shine.roundRect(2, 2, btnWidth - 4, 18, 10);
-    shine.fill({ color: 0xffffff, alpha: 0.28 });
-    this._innerContainer.addChild(shine);
+    this._innerContainer.addChild(glossyButton(btnWidth, btnHeight, 0xff9f2e, { radius: 14 }));
 
     // 4. Текст кнопки "Заполнить"
     const titleStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 13,
-      fontWeight: 'bold',
+      fontSize: 14,
+      fontWeight: '900',
       fill: '#ffffff',
       align: 'center',
       dropShadow: { color: '#000000', alpha: 0.5, blur: 3, distance: 1 }
@@ -262,7 +243,7 @@ export class FillAllButton extends Container {
       const data = this.getFillData();
 
       if (data.freeSlotsCount === 0) {
-        this._showWarning('Нет свободных мест! 🚫');
+        this._showWarning('Нет свободных мест!');
         eventTracker.trackActionBlocked('grid_full', { context: 'fill_all' });
         return;
       }

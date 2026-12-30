@@ -41,7 +41,7 @@ export const TOKENS = {
   },
 
   typography: {
-    fontFamily: "'Fredoka', 'Nunito', sans-serif",
+    fontFamily: "'Nunito', sans-serif",
     fontWeightBold: 'bold',
     fontWeightNormal: 'normal'
   }

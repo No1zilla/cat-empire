@@ -19,7 +19,6 @@ import { CatDeck } from '../ui/CatDeck.js';
 import { AutoMergeSystem } from './AutoMergeSystem.js';
 import { AutoMergeButton } from '../ui/AutoMergeButton.js';
 import { FillAllButton } from '../ui/FillAllButton.js';
-import { quoteFillAll } from './fillAllPurchase.js';
 import { ACTION_BTN_H, ACTION_ROW_MARGIN } from '../ui/actionRowLayout.js';
 import { ActionRow } from '../ui/ActionRow.js';
 import { CAT_DECK_COMPACT_H, catDeckFrame } from '../ui/catDeckLayout.js';
@@ -189,6 +188,9 @@ export class Game {
 
     // 5. Экономика
     this.economy = new Economy(this.grid);
+    this.economy.getMaxLevel = () => this.maxCatLevel;
+    this.economy.mintPercent = empireMeta.mint;
+    this.grid.raiseTo(this.economy.getSpawnLevel());
     this.economy.onUpdate = (coins, gems, ips) => {
       if (this.economy.incomeMultiplier !== this._wantedMultiplier() || this.economy.mintPercent !== empireMeta.mint) {
         this._applyIncomeBuffs();
@@ -235,13 +237,13 @@ export class Game {
         return;
       }
 
-      const currentBought = this.economy ? this.economy.totalCatsBought : 0;
-      const quote = quoteFillAll(freeSlots.length, this.economy ? this.economy.coins : 0, currentBought);
+      const quote = this.economy.quoteFill(freeSlots.length);
+      const spawnLevel = this.economy.getSpawnLevel();
       const spawnCount = quote.count;
       const actualTotalCost = quote.cost;
 
       if (spawnCount === 0 || actualTotalCost <= 0) {
-        if (this.fillAllButton) this.fillAllButton._showWarning('Мало монет!');
+        if (this.fillAllButton) this.fillAllButton._showWarning(this.economy.waitText(this.economy.getCatCost()));
         eventTracker.trackActionBlocked('no_coins', {
           context: 'fill_all',
           free_slots: freeSlots.length,
@@ -258,7 +260,7 @@ export class Game {
 
       for (let i = 0; i < spawnCount; i++) {
         const slot = freeSlots[i];
-        const cat = new Cat(BALANCE.getSpawnCatLevel(this.maxCatLevel, this.economy ? this.economy.mintPercent : 0), slot);
+        const cat = new Cat(spawnLevel, slot);
         this.grid.addCat(cat, slot);
 
         if (this.dragSystem && typeof this.dragSystem.makeDraggable === 'function') {
@@ -371,7 +373,10 @@ export class Game {
       checkProgressMissions({ maxLevel: Math.max(newLevel, this.maxCatLevel), merges: this.economy?.totalMerges });
 
       if (newLevel > this.maxCatLevel) {
+        const oldSpawn = this.economy ? this.economy.getSpawnLevel() : 1;
         this.maxCatLevel = newLevel;
+        const spawnLevel = this.economy ? this.economy.getSpawnLevel() : 1;
+        this.grid.raiseTo(spawnLevel);
         empireMeta.noteBest(empireMeta.worldIndex, this.maxCatLevel);
         eventTracker.trackMaxCatLevelReached(newLevel);
         eventBus.emit('NEW_CAT_UNLOCKED', { level: newLevel });
@@ -404,6 +409,7 @@ export class Game {
           const newCatModal = new NewCatModal(this.app, newLevel, shownGems, async () => {
             this._syncToCloud();
             this._afterCatsUnderstood();
+            if (spawnLevel > oldSpawn) UIUtils.showToast(this.app.stage, `Теперь приходят коты ${spawnLevel} уровня!`);
           });
           newCatModal.zIndex = 99999;
           this.app.stage.addChild(newCatModal);
@@ -661,6 +667,7 @@ export class Game {
                   if (cat !== null && this.dragSystem) this.dragSystem.makeDraggable(cat);
                 });
               }
+              if (this.grid && this.grid.raiseTo(this.economy.getSpawnLevel())) this.economy.recalcAfterMerge();
               if (this.catDeck) this.catDeck.updateMaxLevel(this.maxCatLevel);
               if (this.hud) this.hud.update(this.economy.coins, this.economy.gems, this.economy.incomePerSecond);
               console.log('☁️ Прогресс синхронизирован из облака!');
@@ -969,6 +976,7 @@ export class Game {
       setCatWorld(empireMeta.worldIndex);
       setBackdropWorld(empireMeta.worldIndex);
       const spawnLevel = BALANCE.getSpawnCatLevel(1, empireMeta.mint);
+      const hoard = this.economy ? this.economy.coins / Math.max(1, this.economy.incomePerSecond) : 0;
       if (this.grid) {
         this.grid.importState([
           { slotIndex: 0, catLevel: spawnLevel },
@@ -982,8 +990,11 @@ export class Game {
       }
       this.maxCatLevel = spawnLevel;
       if (this.economy) {
-        this.economy.setBalance(this.economy.coins, this.economy.gems, 0, this.economy.totalMerges);
+        this.economy.setBalance(0, this.economy.gems, 0, this.economy.totalMerges);
         this._applyIncomeBuffs();
+        // Запас переезжает по ценам новой земли: столько же минут дохода, сколько накопил.
+        this.economy.coins = Math.max(BALANCE.INITIAL_COINS, Math.round(hoard * this.economy.incomePerSecond));
+        this.economy.recalcAfterMerge();
       }
       this._applyFirstSessionChrome();
       if (this.catDeck) this.catDeck.updateMaxLevel(this.maxCatLevel);
@@ -1060,14 +1071,14 @@ export class Game {
     if (result && result.success && !result.simulated) {
       // Раз в день: иначе окно приглашения становится бесплатным краном рубинов.
       if (!vault.takeInviteReward()) {
-        UIUtils.showToast(this.app.stage, '🤝 Приглашение отправлено');
+        UIUtils.showToast(this.app.stage, 'Приглашение отправлено');
         return;
       }
       if (this.economy) this.economy.addGems(INVITE_FALLBACK_GEMS);
       this._saveToLocalStorage();
-      UIUtils.showToast(this.app.stage, `🤝 +${UIUtils.formatRubies(INVITE_FALLBACK_GEMS)} за приглашение друзей!`);
+      UIUtils.showToast(this.app.stage, `+${UIUtils.formatRubies(INVITE_FALLBACK_GEMS)} за приглашение друзей!`);
     } else if (result && result.simulated) {
-      UIUtils.showToast(this.app.stage, '🤝 Приглашения доступны внутри VK');
+      UIUtils.showToast(this.app.stage, 'Приглашения доступны внутри VK');
     } else {
       UIUtils.showToast(this.app.stage, 'Приглашение отменено');
     }
@@ -1082,7 +1093,8 @@ export class Game {
       UIUtils.showToast(this.app.stage, `Поле полно — +${UIUtils.formatRubies(gems)} вместо котика`);
       return false;
     }
-    const cat = new Cat(Math.max(1, Number(level) || 1), slot);
+    // Подарок слабее котов из лотка остался бы без пары.
+    const cat = new Cat(Math.max(this.economy ? this.economy.getSpawnLevel() : 1, Number(level) || 1), slot);
     this.grid.addCat(cat, slot);
     if (this.dragSystem && typeof this.dragSystem.makeDraggable === 'function') {
       this.dragSystem.makeDraggable(cat);

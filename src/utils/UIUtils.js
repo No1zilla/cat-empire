@@ -1,6 +1,7 @@
 import { Container, Graphics, Text, TextStyle, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
-import { glossyButton } from './PaintedUI.js';
+import { glossyButton, shade } from './PaintedUI.js';
+import { artSprite } from './art.js';
 
 export const UIUtils = {
   /**
@@ -10,6 +11,11 @@ export const UIUtils = {
    */
   createCoinIcon: (radius = 12) => {
     const container = new Container();
+    const art = artSprite('icon_coin', radius * 2.3);
+    if (art) {
+      container.addChild(art);
+      return container;
+    }
 
     // Тень (чтобы монета читалась на любом фоне)
     const shadow = new Graphics();
@@ -71,6 +77,11 @@ export const UIUtils = {
    */
   createGemIcon: (size = 11) => {
     const container = new Container();
+    const art = artSprite('icon_ruby', size * 2.3);
+    if (art) {
+      container.addChild(art);
+      return container;
+    }
 
     const shadow = new Graphics();
     shadow.ellipse(0, size + 2, size * 0.8, size * 0.3);
@@ -273,10 +284,10 @@ export const UIUtils = {
     const btnStyle = new TextStyle({
       fontFamily: font,
       fontSize: 15,
-      fontWeight: 'bold',
+      fontWeight: '900',
       fill: '#ffffff',
-      stroke: { color: '#2a1230', width: 2.5, join: 'round' },
-      dropShadow: { color: '#000000', alpha: 0.4, blur: 2, distance: 2, angle: Math.PI / 2 }
+      stroke: { color: shade(color, -0.6), width: 3, join: 'round' },
+      dropShadow: { color: shade(color, -0.7), alpha: 0.5, blur: 0, distance: 1.5, angle: Math.PI / 2 }
     });
     const label = new Text({ text, style: btnStyle });
     label.anchor.set(0.5);
@@ -334,31 +345,32 @@ export const UIUtils = {
     if (!stage) return;
 
     const gameWidth = CONFIG.GAME_WIDTH || 410;
-    const toastW = 320;
-    const toastH = 42;
-    const toastX = (gameWidth - toastW) / 2;
-    const toastY = 72;
-
-    const toast = new Container();
-    toast.position.set(toastX, toastY);
-    toast.zIndex = 9999999;
-
-    const bg = new Graphics();
-    bg.roundRect(0, 0, toastW, toastH, 12);
-    bg.fill({ color: 0x1e272c, alpha: 0.95 });
-    bg.stroke({ color: 0xffa500, width: 1.5 });
-    toast.addChild(bg);
-
     const style = new TextStyle({
-      fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 13,
-      fontWeight: 'bold',
-      fill: '#ffffff',
-      dropShadow: { color: '#000000', alpha: 0.8, blur: 2 }
+      fontFamily: CONFIG.FONT_FAMILY,
+      fontSize: 15,
+      fontWeight: '900',
+      fill: '#fff3c9',
+      align: 'center',
+      wordWrap: true,
+      wordWrapWidth: 300,
+      stroke: { color: 0x2a1250, width: 3, join: 'round' }
     });
-
     const label = new Text({ text, style });
     label.anchor.set(0.5);
+    const toastW = Math.max(180, label.width + 44);
+    const toastH = label.height + 22;
+
+    const toast = new Container();
+    toast.eventMode = 'none';
+    toast.position.set((gameWidth - toastW) / 2, 72);
+    toast.zIndex = 99999999;
+
+    const bg = new Graphics();
+    bg.roundRect(0, 4, toastW, toastH, 20).fill({ color: 0x000000, alpha: 0.3 });
+    bg.roundRect(0, 0, toastW, toastH, 20).fill(0xf0b843);
+    bg.roundRect(2.5, 2.5, toastW - 5, toastH - 5, 17.5).fill(0x5b34a0);
+    bg.roundRect(6, 5, toastW - 12, toastH * 0.34, 12).fill({ color: 0xffffff, alpha: 0.14 });
+    toast.addChild(bg);
     label.position.set(toastW / 2, toastH / 2);
     toast.addChild(label);
 
@@ -367,7 +379,7 @@ export const UIUtils = {
 
     setTimeout(() => {
       if (toast.parent) toast.parent.removeChild(toast);
-      toast.destroy();
+      toast.destroy({ children: true });
     }, 2200);
   }
 };

@@ -126,13 +126,13 @@ export function openDurak(shell) {
       bar.append(button(name, `mg-green ${hint && hint.card === undefined ? 'mg-hint' : ''}`, () => play(rest)));
     }
     bar.append(
-      button(`💡 Подсказка · 💎 ${PRICES.hint}`, 'mg-pink', () => {
+      button(`Подсказка · 💎 ${PRICES.hint}`, 'mg-pink', () => {
         if (!mine || hint) return;
         if (!shell.spend(PRICES.hint, 'durak_hint')) return;
         hint = botMove(s);
         render();
       }),
-      button(session.peek ? '👀 Карты видны' : `👀 Подсмотреть · 💎 ${PRICES.peek}`, 'mg-pink', () => {
+      button(session.peek ? 'Карты видны' : `Подсмотреть · 💎 ${PRICES.peek}`, 'mg-pink', () => {
         if (session.peek || s.winner !== null || !shell.spend(PRICES.peek, 'durak_peek')) return;
         session.peek = true;
         save();

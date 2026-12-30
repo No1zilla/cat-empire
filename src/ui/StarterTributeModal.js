@@ -1,110 +1,48 @@
-import { Container, Graphics, Text, TextStyle } from 'pixi.js';
-import { CONFIG } from '../config.js';
 import { UIUtils } from '../utils/UIUtils.js';
-import { TOKENS } from '../styles/design-tokens.js';
 import { STARTER_TRIBUTE, empireMeta } from '../game/EmpireMeta.js';
-import { eventTracker } from '../analytics/EventTracker.js';
 import { buyProduct, PURCHASE_MESSAGES } from '../game/purchase.js';
 import { AdModal } from './AdModal.js';
 import { RUBY_AD_REWARD } from '../config/rubyShop.js';
+import { OFFERS } from '../config/shopCatalog.js';
+import { priceLabel } from './RubyShopModal.js';
+import { Panel, button, centered, icon, label, rays, UI, CONTENT_W } from './kit.js';
 
-export class StarterTributeModal extends Container {
+export class StarterTributeModal extends Panel {
   constructor(app, economy, onGranted, onClose) {
-    super();
-    this.app = app;
+    super(app, { title: 'ЛАРЕЦ ПЕРВОГО ТРОНА', height: 520, onClose });
     this.economy = economy;
     this.onGranted = onGranted || (() => {});
-    this.onClose = onClose || (() => {});
     this._busy = false;
-    this.eventMode = 'static';
     this.zIndex = 9999999;
-    this._draw();
+    this.refresh();
   }
 
-  _draw() {
-    const W = CONFIG.GAME_WIDTH;
-    const H = CONFIG.GAME_HEIGHT;
-    const font = TOKENS.typography.fontFamily;
+  draw(content) {
+    const shine = rays(135);
+    shine.position.set(CONTENT_W / 2, 130);
+    const chest = icon('chest', 200);
+    chest.position.set(CONTENT_W / 2, 125);
+    content.addChild(shine, chest);
 
-    const overlay = new Graphics();
-    overlay.rect(0, 0, W, H);
-    overlay.fill({ color: 0x07040d, alpha: 0.88 });
-    overlay.eventMode = 'static';
-    overlay.on('pointerdown', (e) => e.stopPropagation());
-    this.addChild(overlay);
-
-    const modalW = 330;
-    const modalH = 340;
-    const modalX = (W - modalW) / 2;
-    const modalY = (H - modalH) / 2;
-
-    const bg = new Graphics();
-    bg.roundRect(modalX, modalY, modalW, modalH, 20);
-    bg.fill(0x15102A);
-    bg.stroke({ color: 0xFFD15C, width: 2.5 });
-    this.addChild(bg);
-
-    const title = new Text({
-      text: 'ЛАРЕЦ ПЕРВОГО ТРОНА',
-      style: new TextStyle({
-        fontFamily: font,
-        fontSize: 18,
-        fontWeight: 'bold',
-        fill: TOKENS.colors.gold
-      })
+    const perks = [['ruby', '80 рубинов'], ['bolt', 'час дохода ×2']];
+    perks.forEach(([art, text], i) => {
+      const x = i * (CONTENT_W / 2);
+      const pic = icon(art, 34);
+      pic.position.set(x + 30, 258);
+      const what = label(text, { size: 17, weight: '900', fit: 125 });
+      what.anchor.set(0, 0.5);
+      what.position.set(x + 52, 258);
+      content.addChild(pic, what);
     });
-    title.anchor.set(0.5);
-    title.position.set(W / 2, modalY + 36);
-    this.addChild(title);
+    centered(content, label('Только один раз', { size: 14, fill: UI.gold }), 282);
 
-    const sub = new Text({
-      text: 'Кото-Бог кидает ларец на дорогу.\nОдин раз: 80 рубинов и час ×2.',
-      style: new TextStyle({
-        fontFamily: font,
-        fontSize: 13,
-        fill: '#cfc8e8',
-        align: 'center'
-      })
-    });
-    sub.anchor.set(0.5, 0);
-    sub.position.set(W / 2, modalY + 64);
-    this.addChild(sub);
-
-    const buyBtn = UIUtils.createButton(
-      modalX + 24,
-      modalY + 128,
-      modalW - 48,
-      50,
-      `Открыть ларец · ${STARTER_TRIBUTE.votes} голосов`,
-      parseInt(TOKENS.colors.gems.replace('#', '0x')),
-      () => this._buy()
-    );
-    this.addChild(buyBtn);
-
-    const adBtn = UIUtils.createButton(
-      modalX + 24,
-      modalY + 186,
-      modalW - 48,
-      46,
-      `Смотреть рекламу (+${RUBY_AD_REWARD})`,
-      0x2ecc71,
-      () => this._watchAd()
-    );
-    this.addChild(adBtn);
-
-    const later = UIUtils.createButton(
-      modalX + 24,
-      modalY + 242,
-      modalW - 48,
-      40,
-      'Потом',
-      0x3d356c,
-      () => {
-        empireMeta.deferStarter();
-        this._close();
-      }
-    );
-    this.addChild(later);
+    content.addChild(button(10, 310, CONTENT_W - 20, 60, `Открыть за ${priceLabel(OFFERS.starter)}`, UI.green, () => this._buy(), { size: 20 }));
+    const half = (CONTENT_W - 28) / 2;
+    content.addChild(button(10, 384, half, 44, `+${RUBY_AD_REWARD} за ролик`, UI.purple, () => this._watchAd(), { size: 14, glyph: 'video' }));
+    content.addChild(button(18 + half, 384, half, 44, 'Потом', UI.grey, () => {
+      empireMeta.deferStarter();
+      this.close();
+    }, { size: 14 }));
   }
 
   _watchAd() {
@@ -113,7 +51,7 @@ export class StarterTributeModal extends Container {
     stage.sortableChildren = true;
     const modal = new AdModal(this.app, this.economy, () => {
       this.onGranted();
-      this._close();
+      this.close();
     }, RUBY_AD_REWARD, 'Получение рубинов через:');
     modal.zIndex = 9999999;
     stage.addChild(modal);
@@ -128,22 +66,15 @@ export class StarterTributeModal extends Container {
       const { status } = await buyProduct(STARTER_TRIBUTE.id, { economy: this.economy });
       if (status !== 'ok') {
         toast(PURCHASE_MESSAGES[status] || PURCHASE_MESSAGES.failed);
-        if (status === 'unsaved') this._close();
+        if (status === 'unsaved') this.close();
         return;
       }
-      eventTracker.track('iap_starter_tribute', { rubies: STARTER_TRIBUTE.rubies });
       toast('Кото-Бог дал ларец. +80 рубинов и час ×2');
       this.onGranted();
-      this._close();
+      this.close();
     } finally {
       this._busy = false;
     }
-  }
-
-  _close() {
-    if (typeof this.onClose === 'function') this.onClose();
-    if (this.parent) this.parent.removeChild(this);
-    this.destroy({ children: true });
   }
 }
 

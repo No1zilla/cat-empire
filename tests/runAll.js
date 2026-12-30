@@ -11,6 +11,7 @@ import { runAntiCheatTests } from './unit/antiCheat.test.js';
 import { runDailyLiveOpsTests } from './unit/dailyLiveOps.test.js';
 import { runVkAdsTests } from './unit/vkAds.test.js';
 import { runMonetizationTests } from './unit/monetization.test.js';
+import { runAdminAuthTests } from './unit/adminAuth.test.js';
 import { runVkPaymentHttpTests } from './unit/vkPaymentHttp.test.js';
 import { runFirstSessionTests } from './unit/firstSession.test.js';
 import { runPublicAssetTests } from './unit/publicAsset.test.js';
@@ -56,6 +57,7 @@ async function main() {
     await runVkAdsTests();
     runMonetizationTests();
     await runVkPaymentHttpTests();
+    runAdminAuthTests();
     runFirstSessionTests();
     runPublicAssetTests();
     runPagesProxyTests();

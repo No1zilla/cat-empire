@@ -4,6 +4,7 @@ import { UIUtils } from '../utils/UIUtils.js';
 import { getCatTexture } from '../utils/catTextures.js';
 import { getArt } from '../utils/art.js';
 import { label, card, icon, UI } from './kit.js';
+import UIIcons from '../utils/UIIcons.js';
 
 const TILE_W = 92;
 const TILE_H = 78;
@@ -89,7 +90,7 @@ export class MainMenu extends Container {
       this.addChild(node);
     });
 
-    const footer = label(`v${CONFIG.VERSION}`, { size: 10, fill: UI.dim });
+    const footer = label(`v${CONFIG.VERSION}`, { size: 10, fill: '#c9bdf0' });
     footer.anchor.set(0.5);
     footer.position.set(width / 2, height - 14);
     this.addChild(footer);
@@ -100,11 +101,11 @@ export class MainMenu extends Container {
     base.rect(0, 0, width, height).fill(0x241650);
     this.addChild(base);
 
-    const meadow = getArt('bg_meadow');
-    if (meadow) {
-      const sky = new Sprite(meadow);
+    const court = getArt('bg_court');
+    if (court) {
+      const sky = new Sprite(court);
       sky.anchor.set(0.5, 0);
-      sky.scale.set(Math.max(width / meadow.width, height / meadow.height));
+      sky.scale.set(Math.max(width / court.width, height / court.height));
       sky.position.set(width / 2, 0);
       this.addChild(sky);
     }
@@ -171,10 +172,10 @@ export class MainMenu extends Container {
 
   _tile({ text, art, cat, gear, tap, badge }) {
     const box = new Container();
-    box.addChild(card(TILE_W, TILE_H - 4));
+    box.addChild(card(TILE_W, TILE_H - 4, { dark: true }));
 
     if (art) {
-      const pic = icon(art, 46);
+      const pic = icon(art, 52);
       pic.position.set(TILE_W / 2, 30);
       box.addChild(pic);
     } else if (cat) {
@@ -182,18 +183,17 @@ export class MainMenu extends Container {
       if (texture) {
         const pic = new Sprite(texture);
         pic.anchor.set(0.5);
-        pic.width = pic.height = 46;
+        pic.width = pic.height = 54;
         pic.position.set(TILE_W / 2, 30);
         box.addChild(pic);
       }
     } else if (gear) {
-      const g = new Graphics();
-      g.star(TILE_W / 2, 30, 8, 20, 15).fill(0xd8d0f5);
-      g.circle(TILE_W / 2, 30, 7).fill(0x3f3175);
-      box.addChild(g);
+      const wheel = UIIcons.gear(46);
+      wheel.position.set(TILE_W / 2 - 23, 7);
+      box.addChild(wheel);
     }
 
-    const name = label(text, { size: 12 });
+    const name = label(text, { size: 13, fill: UI.white, outline: 0x2a1250 });
     name.anchor.set(0.5);
     name.position.set(TILE_W / 2, TILE_H - 17);
     box.addChild(name);

@@ -258,8 +258,37 @@
     </table>
   </div>
 
+  <form id="login" hidden style="position:fixed;inset:0;z-index:10;background:#120a24;color:#fff;place-content:center;gap:12px;text-align:center">
+    <label for="login-token">Пароль админки</label>
+    <input id="login-token" type="password" autocomplete="current-password" required style="padding:10px;font-size:16px;border-radius:8px;border:0">
+    <button style="padding:10px;font-size:16px;border-radius:8px;border:0;cursor:pointer">Войти</button>
+    <p id="login-error" role="alert"></p>
+  </form>
+  <style>#login:not([hidden]) { display: grid; }</style>
+
   <script>
     let levelChart = null;
+    const TOKEN_KEY = 'cat_empire_admin_token';
+
+    // Старые закладки вида ?token=…: забираем пароль и убираем его из адреса.
+    const fromUrl = new URLSearchParams(window.location.search).get('token');
+    if (fromUrl) {
+      sessionStorage.setItem(TOKEN_KEY, fromUrl);
+      history.replaceState(null, '', window.location.pathname);
+    }
+
+    function showLogin(error) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      document.getElementById('login-error').textContent = error;
+      document.getElementById('login').hidden = false;
+    }
+
+    document.getElementById('login').addEventListener('submit', (e) => {
+      e.preventDefault();
+      sessionStorage.setItem(TOKEN_KEY, document.getElementById('login-token').value.trim());
+      document.getElementById('login-token').value = '';
+      fetchDashboard();
+    });
 
     function fmtTime(value) {
       if (!value) return '—';
@@ -274,9 +303,13 @@
 
     async function fetchDashboard() {
       try {
-        const token = new URLSearchParams(window.location.search).get('token') || 'cat_empire_admin_secret_token_2026';
-        const res = await fetch(`/api/admin/dashboard?token=${encodeURIComponent(token)}&nocache=1`);
+        const token = sessionStorage.getItem(TOKEN_KEY);
+        if (!token) return showLogin('');
+        const res = await fetch('/api/admin/dashboard?nocache=1', { headers: { Authorization: `Bearer ${token}` } });
+        if (res.status === 401) return showLogin('Пароль не подошёл');
+        if (res.status === 503) return showLogin('На сервере не задан ADMIN_TOKEN');
         if (!res.ok) return;
+        document.getElementById('login').hidden = true;
         const data = await res.json();
         const sim = data.simulated ? ' ● демо без БД' : '';
         document.getElementById('live-status').innerText = '● Live' + sim;
@@ -328,7 +361,7 @@
 
         const buy = data.purchases || {};
         document.getElementById('buy-today').innerText = buy.today || 0;
-        document.getElementById('buy-all').innerText = 'всего: ' + (buy.all_time || 0);
+        document.getElementById('buy-all').innerText = 'всего: ' + (buy.all_time || 0) + ' · тестовых: ' + (buy.test_all_time || 0);
         document.getElementById('rubies-today').innerText = buy.rubies_today || 0;
         document.getElementById('votes-today').innerText = 'голосов сегодня: ' + (buy.votes_today || 0);
         document.getElementById('events-today').innerText = data.events ? data.events.today_total : 0;
@@ -339,7 +372,7 @@
         rowsOrEmpty(document.getElementById('packs-body'), 4, packs, 'Покупок ещё нет');
 
         const recentBuy = (buy.recent || []).map((p) =>
-          `<tr><td>${fmtTime(p.created_at)}</td><td><code>${p.pack}</code></td><td>+${p.rubies}</td><td class="${p.source === 'vk_callback' ? 'src-vk' : 'src-client'}">${p.source === 'vk_callback' ? 'касса VK' : 'клиент'}</td></tr>`
+          `<tr><td>${fmtTime(p.created_at)}</td><td><code>${p.pack}</code></td><td>+${p.rubies}</td><td class="${p.source === 'vk_callback' ? 'src-vk' : 'src-client'}">${p.source === 'vk_callback' ? 'касса VK' : 'клиент'}${p.test ? ' · тест' : ''}</td></tr>`
         ).join('');
         rowsOrEmpty(document.getElementById('purchases-body'), 4, recentBuy, 'Покупок ещё нет');
 

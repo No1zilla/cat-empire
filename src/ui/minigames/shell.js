@@ -21,17 +21,21 @@ export function el(tag, cls = '', text = '') {
   return node;
 }
 
-/** «💎» в строке рисуется рубином из игры, а не системным алмазом. */
+const MARKS = { '💎': ['icon_ruby', 'рубинов'], '🎟': ['icon_ticket', 'билет'] };
+
+/** «💎» и «🎟» в строке рисуются картинками из игры, а не системными эмодзи. */
 function setText(node, text) {
-  text.split('💎').forEach((part, i) => {
-    if (i) {
-      const ruby = document.createElement('img');
-      ruby.className = 'mg-ruby';
-      ruby.src = publicAsset('assets/v2/icon_ruby.webp');
-      ruby.alt = 'рубинов';
-      node.append(ruby);
+  text.split(/(💎|🎟)/u).forEach((part) => {
+    if (!MARKS[part]) {
+      node.append(part);
+      return;
     }
-    node.append(part);
+    const [art, alt] = MARKS[part];
+    const img = document.createElement('img');
+    img.className = 'mg-ruby';
+    img.src = publicAsset(`assets/v2/${art}.webp`);
+    img.alt = alt;
+    node.append(img);
   });
 }
 
@@ -90,6 +94,7 @@ export function saveSession(key, value) {
 export function createShell(game, onClose) {
   const { economy } = game;
   const root = el('div', 'mg-root');
+  root.style.setProperty('--wood', `url("${publicAsset('assets/v2/wood.webp')}")`);
   const column = el('div', 'mg-column');
   const head = el('header', 'mg-head');
   const back = button('‹', 'mg-round', () => shell.back());

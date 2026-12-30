@@ -3,7 +3,6 @@ import { Container, Graphics, Text, TextStyle, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import UIIcons from '../utils/UIIcons.js';
 import { glossyButton } from '../utils/PaintedUI.js';
-import { BALANCE } from '../config/balance.js';
 import { Cat } from './Cat.js';
 import { UIUtils } from '../utils/UIUtils.js';
 import { ACTION_BTN_W, ACTION_BTN_H } from '../ui/actionRowLayout.js';
@@ -32,7 +31,10 @@ export class SpawnSystem extends Container {
 
   updateButtonLabel() {
     const cost = this.economy ? this.economy.getCatCost() : 10;
+    const level = this.economy ? this.economy.getSpawnLevel() : 1;
     const formattedCost = UIUtils.formatNumber(cost);
+    const title = level > 1 ? `Кот ${level} ур.` : 'Купить';
+    if (this._btnText && this._btnText.text !== title) this._btnText.text = title;
 
     // Зовут раз в секунду и на каждое слияние: пересобираем, только если цена другая.
     if (this._subText && this._labelKey !== formattedCost) {
@@ -75,8 +77,8 @@ export class SpawnSystem extends Container {
     // 4. Единый чёткий текст на кнопке
     const titleStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 13,
-      fontWeight: 'bold',
+      fontSize: 14,
+      fontWeight: '900',
       fill: '#ffffff',
       align: 'center',
       dropShadow: { color: '#000000', alpha: 0.5, blur: 3, distance: 1 }
@@ -97,8 +99,8 @@ export class SpawnSystem extends Container {
 
     const subStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 10,
-      fontWeight: 'bold',
+      fontSize: 13,
+      fontWeight: '900',
       fill: '#ffffff',
       align: 'center',
       dropShadow: { color: '#000000', alpha: 0.5, blur: 2, distance: 1 }
@@ -106,7 +108,7 @@ export class SpawnSystem extends Container {
 
     this._subText = new Text({ text: '0', style: subStyle });
     this._subText.anchor.set(0, 0);
-    this._subText.position.set(btnWidth / 2, 25);
+    this._subText.position.set(btnWidth / 2, 24);
     this._innerContainer.addChild(this._subText);
 
     // 5. Настройка интерактивности и Hold-to-Buy
@@ -130,11 +132,12 @@ export class SpawnSystem extends Container {
       this._startHold();
     };
 
-    this.on('pointertap', handleSpawnPress);
-    this.on('pointerdown', handleSpawnPress);
-    this.on('tap', handleSpawnPress);
-    this.on('click', handleSpawnPress);
-    this.on('touchstart', handleSpawnPress);
+    // Нажатие дольше 300 мс приходило дважды, на касание и на отпускание, и покупало двух котов.
+    let downSeen = false;
+    const onDown = (e) => { downSeen = true; handleSpawnPress(e); };
+    const onTap = (e) => { if (!downSeen) handleSpawnPress(e); };
+    ['pointerdown', 'touchstart'].forEach((type) => this.on(type, onDown));
+    ['pointertap', 'tap', 'click'].forEach((type) => this.on(type, onTap));
 
     const stopHandler = () => this._stopHold();
     this._globalStopHandler = stopHandler;
@@ -238,7 +241,7 @@ export class SpawnSystem extends Container {
     const cost = this.economy ? this.economy.getCatCost() : 10;
 
     if (this.economy && !this.economy.canAfford(cost)) {
-      this._showWarning('Мало монет!');
+      this._showWarning(this.economy.waitText(cost));
       eventTracker.trackActionBlocked('no_coins', {
         context: 'buy_cat',
         cost: Number(cost),
@@ -260,9 +263,7 @@ export class SpawnSystem extends Container {
       this.economy.totalCatsCreated++;
     }
 
-    const maxCatLvl = (window.game && window.game.maxCatLevel) ? window.game.maxCatLevel : 1;
-    const mint = (window.game && window.game.economy && window.game.economy.mintPercent) || 0;
-    const spawnLevel = BALANCE.getSpawnCatLevel(maxCatLvl, mint);
+    const spawnLevel = this.economy ? this.economy.getSpawnLevel() : 1;
     const cat = new Cat(spawnLevel, emptySlot);
     cat.scale.set(0);
     this.grid.addCat(cat, emptySlot);

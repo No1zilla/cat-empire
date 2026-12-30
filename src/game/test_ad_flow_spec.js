@@ -23,7 +23,7 @@ async function runAdFlowTests() {
 
   console.log('📌 ТЕСТ 1: «Заполнить» больше не открывает рекламу при 0 монет');
   const { quoteFillAll } = await import('./fillAllPurchase.js');
-  const fillQuote = quoteFillAll(25, 0, 0);
+  const fillQuote = quoteFillAll(25, 0);
   console.assert(fillQuote.count === 0, '❌ При 0 монет заполнение не покупает котов');
   console.assert(fillQuote.fullCost > 0, '❌ Полная цена заполнения должна быть больше 0');
   console.log('✅ ТЕСТ 1 УСПЕШНО ПРОЙДЕН!\n');

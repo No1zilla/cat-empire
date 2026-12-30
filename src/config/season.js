@@ -2,7 +2,7 @@
  * Царский пропуск: сезон личный, 30 дней; покупка даёт свежие 30. Опыт = слияния.
  * Награды: { rubies } | { boosterMin } | { coinsMin } (доход за столько минут) | { cat: уровней ниже максимума }.
  */
-export const XP_PER_TIER = 150;
+export const XP_PER_TIER = 100;
 
 export const PASS_TIERS = Array.from({ length: 20 }, (_, i) => {
   const tier = i + 1;

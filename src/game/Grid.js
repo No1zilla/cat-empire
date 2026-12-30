@@ -191,6 +191,17 @@ export class Grid extends Container {
     this.updateMatchingPairHighlights();
   }
 
+  /** Котам ниже level пары больше не найдётся: подтягиваем их. Возвращает, сколько подросло. */
+  raiseTo(level) {
+    const weak = this.slots.filter((cat) => cat && cat.level < level);
+    weak.forEach((cat) => cat.setLevel(level));
+    if (weak.length) {
+      this.updateBoardGlow();
+      this.updateMatchingPairHighlights();
+    }
+    return weak.length;
+  }
+
   // Экспорт состояния слотов
   exportState() {
     const state = [];

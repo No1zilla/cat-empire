@@ -1,9 +1,11 @@
-import { Container, Graphics, Text, TextStyle } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import { eventBus } from '../utils/EventBus.js';
 import { getTutorialTargets } from '../game/firstSession.js';
 import { eventTracker } from '../analytics/EventTracker.js';
-import { label, card, UI } from './kit.js';
+import { label, card, closeButton, UI } from './kit.js';
+import { artSprite } from '../utils/art.js';
+import UIIcons from '../utils/UIIcons.js';
 
 /**
  * Первый запуск: дыра над двумя котами, клики проходят на поле.
@@ -51,47 +53,26 @@ export class Tutorial extends Container {
     spotlight.eventMode = 'none';
     this.addChild(spotlight);
 
-    const cardY = 250;
-    const cardH = 150;
+    const cardY = 262;
+    const cardH = 132;
     const plate = card(350, cardH, { highlight: true });
     plate.position.set(30, cardY);
     plate.eventMode = 'static';
     this.addChild(plate);
 
-    const title = label('Сдвинь двух котиков', { size: 21, fill: UI.gold, weight: '900' });
+    const title = label('Сдвинь двух котиков', { size: 23, fill: UI.gold, weight: '900' });
     title.anchor.set(0.5, 0);
-    title.position.set(W / 2, cardY + 22);
+    title.position.set(W / 2, cardY + 20);
     this.addChild(title);
 
-    const desc = label('Возьми одного и положи\nна второго такого же.\nЭто и есть империя.', { size: 14, align: 'center' });
+    const desc = label('Возьми одного и положи на такого же.\nПолучится котик покруче!', { size: 16, align: 'center' });
     desc.anchor.set(0.5, 0);
     desc.position.set(W / 2, cardY + 58);
     this.addChild(desc);
 
-    const skip = new Text({
-      text: '✕',
-      style: new TextStyle({
-        fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-        fontSize: 18,
-        fontWeight: 'bold',
-        fill: '#aaaaaa'
-      })
-    });
-    skip.anchor.set(1, 0);
-    skip.position.set(365, cardY + 12);
-    skip.eventMode = 'static';
-    skip.cursor = 'pointer';
-    skip.on('pointerdown', (e) => {
-      e.stopPropagation();
-      this._complete('skip');
-    });
-    this.addChild(skip);
+    this.addChild(closeButton(354, cardY - 14, () => this._complete('skip')));
 
-    const hand = new Text({
-      text: '👆',
-      style: new TextStyle({ fontSize: 34 })
-    });
-    hand.anchor.set(0.5);
+    const hand = artSprite('icon_paw', 58) || UIIcons.paw(40);
     hand.eventMode = 'none';
     this.addChild(hand);
 
@@ -101,10 +82,11 @@ export class Tutorial extends Container {
     const period = 1200;
     const handStart = performance.now();
     const animHand = (now) => {
+      if (hand.destroyed) return;
       const t = ((now - handStart) % period) / period;
       const ease = Math.sin(t * Math.PI);
       hand.x = startX + (endX - startX) * ease;
-      hand.y = handY;
+      hand.y = handY + 20;
       this._handRaf = requestAnimationFrame(animHand);
     };
     this._handRaf = requestAnimationFrame(animHand);

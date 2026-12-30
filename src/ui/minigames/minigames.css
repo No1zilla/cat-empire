@@ -1,29 +1,31 @@
-.mg-root { position: fixed; inset: 0; z-index: 5000; display: flex; justify-content: center; background: #140c2e; color: #fff; font-family: Nunito, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
-.mg-column { position: relative; width: min(100%, 480px); height: 100%; display: flex; flex-direction: column; background: radial-gradient(120% 90% at 50% 0%, #4a2f8f, #21134a 70%); box-sizing: border-box; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
-.mg-head { display: flex; align-items: center; gap: 10px; padding: 10px; }
-.mg-head h1 { flex: 1; margin: 0; font-size: 20px; font-weight: 900; color: #ffd86b; }
+.mg-root { position: fixed; inset: 0; z-index: 5000; display: flex; justify-content: center; background: #2a1650; color: #fff; font-family: Nunito, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+.mg-column { position: relative; width: min(100%, 480px); height: 100%; display: flex; flex-direction: column; background: linear-gradient(#0002, #0004), var(--wood) center / cover, #a35f24; box-sizing: border-box; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.mg-head { display: flex; align-items: center; gap: 10px; margin: 8px; padding: 7px 8px; border-radius: 16px; background: linear-gradient(#a66bf0, #7038c4); box-shadow: inset 0 0 0 2px #ffd86b, inset 0 10px 0 #fff2, 0 4px 0 #0005; }
+.mg-head h1 { flex: 1; margin: 0; font-size: 20px; font-weight: 900; color: #fff3c9; text-shadow: 0 2px 0 #3d1a70, 0 0 3px #3d1a70; }
 .mg-wallet { display: flex; gap: 6px; }
-.mg-wallet span { padding: 5px 10px; border: 2px solid #ffd86b; border-radius: 16px; background: #2a1a5c; font-weight: 800; font-size: 13px; white-space: nowrap; }
-.mg-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 10px; display: flex; flex-direction: column; gap: 10px; }
+.mg-wallet span { padding: 5px 10px; border-radius: 16px; background: #3d1a70; font-weight: 800; font-size: 13px; white-space: nowrap; }
+.mg-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; margin: 0 8px 8px; padding: 10px; display: flex; flex-direction: column; gap: 10px; border-radius: 20px; background: linear-gradient(#fff8e6, #f8e2b8); box-shadow: inset 0 0 0 3px #f6c451, 0 4px 0 #0004; color: #4a2c14; }
+/* Стол: сукно вместо бумаги. */
+.mg-klondike, .mg-durak { padding: 10px 4px; background: radial-gradient(120% 80% at 50% 25%, #35a06e, #14553a); color: #fff; }
 
-.mg-btn { border: 0; border-radius: 12px; padding: 10px 12px; font: 800 13px Nunito, system-ui, sans-serif; color: #fff; background: #5b5478; box-shadow: 0 3px 0 rgba(0, 0, 0, .35); cursor: pointer; touch-action: manipulation; }
+.mg-btn { border: 0; border-radius: 13px; padding: 10px 12px; font: 900 14px Nunito, system-ui, sans-serif; color: #fff; text-shadow: 0 1.5px 0 #0006; background: #b08d68; background-image: linear-gradient(#fff6, #fff0 48%, #0002); box-shadow: inset 0 0 0 1.5px #fff4, 0 3px 0 #0005; cursor: pointer; touch-action: manipulation; }
 .mg-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
-.mg-green { background: #2fbf6b; } .mg-pink { background: #ff5a7d; } .mg-blue { background: #3d8bff; }
+.mg-green { background-color: #2fbf6b; } .mg-pink { background-color: #8b5cf6; } .mg-blue { background-color: #3d8bff; }
 .mg-round { width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 24px; line-height: 30px; }
 .mg-small { padding: 6px 4px; font-size: 11px; width: 100%; }
 
-.mg-tile { display: flex; align-items: center; gap: 10px; padding: 12px; border: 2px solid #ffd86b; border-radius: 18px; background: #2f1d66; }
+.mg-tile { display: flex; align-items: center; gap: 10px; padding: 12px; border: 2px solid #d9b27c; border-radius: 18px; background: linear-gradient(#fff, #ffeccb); box-shadow: 0 3px 0 #b98d55; }
 .mg-tile > div { flex: 1; }
 .mg-tile h2 { margin: 0; font-size: 17px; font-weight: 900; }
-.mg-tile p { margin: 2px 0 0; font-size: 12px; color: #c9bdf0; }
-.mg-mark { font-size: 34px; }
-.mg-lobby h3 { margin: 4px 0 0; font-size: 15px; color: #ffd86b; }
+.mg-tile p { margin: 2px 0 0; font-size: 12px; color: #8b6642; font-weight: 700; }
+.mg-mark { width: 68px; height: 68px; object-fit: contain; flex: none; }
+.mg-lobby h3 { margin: 4px 0 0; font-size: 17px; font-weight: 900; color: #b8500c; }
 .mg-backs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .mg-backitem { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.mg-backitem small { font-size: 11px; color: #c9bdf0; }
+.mg-backitem small { font-size: 11px; font-weight: 800; color: #8b6642; }
 
 /* Ширина карты — от ширины колонки: семь штук в ряд косынки. */
-.mg-root { --cw: calc((min(100vw, 480px) - 16px - 6 * 4px) / 7); --ch: calc(var(--cw) * 1.42); }
+.mg-root { --cw: calc((min(100vw, 480px) - 24px - 6 * 4px) / 7); --ch: calc(var(--cw) * 1.42); }
 .mg-card { position: relative; width: var(--cw); height: var(--ch); flex: none; box-sizing: border-box; border-radius: 7px; border: 1px solid #b7a6e0; background: linear-gradient(160deg, #fff, #f1ecff); box-shadow: 0 2px 4px rgba(0, 0, 0, .35); overflow: hidden; touch-action: none; }
 .mg-card.red { color: #e0245e; } .mg-card.black { color: #25184d; }
 .mg-corner { position: absolute; left: 3px; top: 1px; font-size: calc(var(--cw) * .32); font-weight: 900; line-height: 1.15; letter-spacing: -.5px; }
@@ -56,11 +58,11 @@
 
 .mg-opponent { display: flex; align-items: center; gap: 8px; }
 .mg-bot { width: 54px; height: 54px; border-radius: 50%; border: 2px solid #ffd86b; background: #2f1d66; object-fit: cover; }
-.mg-botcount { min-width: 20px; text-align: right; color: #ffd86b; }
+.mg-botcount { min-width: 20px; margin-right: 8px; text-align: right; color: #ffd86b; }
 .mg-hand { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
 .mg-bothand { flex: 1; flex-wrap: nowrap; justify-content: flex-start; min-width: 0; overflow: hidden; }
 .mg-bothand .mg-card + .mg-card { margin-left: calc(var(--cw) * -.55); }
-.mg-felt { flex: 1; min-height: 0; display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 18px; border: 2px solid #ffd86b; background: radial-gradient(#2f8f63, #17503a); }
+.mg-felt { flex: 1; min-height: 0; display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 18px; background: #0002; box-shadow: inset 0 0 0 2px #ffd86b88; }
 .mg-stock { position: relative; width: calc(var(--cw) * 1.45); height: var(--ch); flex: none; }
 .mg-stock .mg-card { position: absolute; left: 0; top: 0; }
 .mg-stock .mg-trump { transform: translateX(45%) rotate(90deg); }
@@ -74,9 +76,10 @@
 .mg-ruby { width: 1.15em; height: 1.15em; vertical-align: -.22em; margin: 0 1px; }
 
 .mg-veil { position: absolute; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(12, 6, 30, .7); }
-.mg-sheet { display: flex; flex-direction: column; gap: 10px; width: min(300px, 90%); padding: 18px; border: 3px solid #ffd86b; border-radius: 22px; background: #2f1d66; text-align: center; }
-.mg-sheet h2 { margin: 0; font-size: 20px; color: #ffd86b; }
-.mg-sheet p { margin: 0; font-size: 14px; }
+.mg-sheet { display: flex; flex-direction: column; gap: 10px; width: min(300px, 90%); padding: 18px; border: 6px solid #a35f24; border-radius: 26px; background: linear-gradient(#fff8e6, #f8e2b8); color: #4a2c14; box-shadow: 0 0 0 2px #5e2f10, 0 8px 0 #0004; text-align: center; }
+.mg-sheet h2 { margin: 0; font-size: 23px; font-weight: 900; color: #b8500c; }
+.mg-sheet p { margin: 0; font-size: 15px; font-weight: 800; }
+.mg-sheet .mg-btn { padding: 13px; font-size: 16px; }
 .mg-wait { text-align: center; margin-top: 40%; font-weight: 800; }
-.mg-toast { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); z-index: 120; padding: 8px 14px; border-radius: 14px; border: 2px solid #ffd86b; background: #1b1040; font-size: 13px; font-weight: 800; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.mg-toast { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); z-index: 120; padding: 8px 14px; border-radius: 14px; border: 2px solid #f0b843; background: #5b34a0; color: #fff3c9; font-size: 14px; font-weight: 800; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s; }
 .mg-toast.show { opacity: 1; }

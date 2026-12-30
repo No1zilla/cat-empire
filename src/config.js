@@ -6,7 +6,7 @@ export const CONFIG = {
   GRID_SIZE: 5,            // сетка 5x5
   CELL_SIZE: 77,           // Крупный сочный размер ячейки (77px)
   GRID_PADDING: 4,         // плотные аккуратные отступы (4px)
-  FONT_FAMILY: "'Fredoka', 'Nunito', sans-serif",
+  FONT_FAMILY: "'Nunito', sans-serif",
   COLORS: {
     // TASK-120: дневной мир. Тёмно-фиолетовая гамма спорила с пастельными котами
     // и читалась как безликий идл-кликер. Лоток поля — тёплый крем, ячейки —

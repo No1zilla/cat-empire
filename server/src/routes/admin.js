@@ -1,15 +1,59 @@
 import express from 'express';
 import pool from '../db.js';
+import { adminAuth } from '../middleware/adminAuth.js';
 
 const router = express.Router();
-
-const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'cat_empire_admin_secret_token_2026';
 
 let dashboardCache = null;
 let cacheTimestamp = 0;
 const CACHE_TTL_MS = 60000;
 
 const IAP_EVENTS = ['iap_purchase_completed', 'iap_starter_tribute', 'iap_edict_bought'];
+
+/**
+ * Одна строка на покупку. О ней сообщают и касса, и сама игра: запись игры берём,
+ * только если от кассы ничего не пришло. Тестовые покупки помечены is_test.
+ * У старых записей кассы пометки нет: относим их к тестовым, если этот игрок
+ * позже попался как тестировщик.
+ */
+export function purchasesSql(iapList) {
+  const row = (alias) => `
+    CASE ${alias}.event
+      WHEN 'iap_starter_tribute' THEN 'starter_tribute_5'
+      WHEN 'iap_edict_bought' THEN 'edict_seven_nights'
+      ELSE COALESCE(NULLIF(${alias}.props->>'pack', ''), ${alias}.event)
+    END`;
+  const cash = (alias) => `COALESCE(${alias}.props->>'source', '') IN ('vk_callback', 'telegram_webhook')`;
+  return `
+    SELECT DISTINCT ON (COALESCE(NULLIF(e.props->>'order_id', ''), e.id::text), COALESCE(e.props->>'test', 'false'))
+      e.id,
+      e.created_at,
+      ${row('e')} AS pack,
+      e.user_id,
+      COALESCE(NULLIF(e.props->>'rubies', '')::int, 0) AS rubies,
+      COALESCE(NULLIF(e.props->>'votes', '')::int, 0) AS votes,
+      COALESCE(e.props->>'source', 'client') AS source,
+      CASE
+        WHEN e.props ? 'test' THEN e.props->>'test' = 'true'
+        ELSE ${cash('e')} AND EXISTS (
+          SELECT 1 FROM analytics_events t
+          WHERE t.event = 'iap_purchase_completed' AND t.user_id = e.user_id AND t.props->>'test' = 'true'
+        )
+      END AS is_test
+    FROM analytics_events e
+    WHERE e.event IN (${iapList})
+      AND (${cash('e')} OR NOT EXISTS (
+        SELECT 1 FROM analytics_events c
+        WHERE c.event = 'iap_purchase_completed'
+          AND ${cash('c')}
+          AND (
+            c.props->>'order_id' = e.props->>'order_id'
+            OR (c.user_id = e.user_id AND ${row('c')} = ${row('e')}
+              AND c.created_at BETWEEN e.created_at - INTERVAL '10 minutes' AND e.created_at + INTERVAL '10 minutes')
+          )
+      ))
+    ORDER BY COALESCE(NULLIF(e.props->>'order_id', ''), e.id::text), COALESCE(e.props->>'test', 'false'), e.id`;
+}
 const BUTTON_EVENTS = [
   'session_start',
   'return_session',
@@ -119,27 +163,6 @@ function adTypeLabel(adType) {
   return AD_TYPE_LABELS[key] || key || '—';
 }
 
-/**
- * Middleware проверки Bearer токена или query-параметра token
- */
-function adminAuth(req, res, next) {
-  const authHeader = req.headers.authorization;
-  const queryToken = req.query.token;
-
-  let token = '';
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    token = authHeader.substring(7).trim();
-  } else if (queryToken) {
-    token = String(queryToken).trim();
-  }
-
-  if (token === ADMIN_TOKEN || process.env.NODE_ENV === 'test') {
-    return next();
-  }
-
-  return res.status(401).json({ error: 'Unauthorized: Invalid Admin Token' });
-}
-
 function maskUserId(userId) {
   const id = String(userId || '');
   if (!id) return '—';
@@ -196,6 +219,7 @@ function simulatedDashboard() {
       all_time: 12,
       rubies_today: 140,
       votes_today: 10,
+      test_all_time: 2,
       by_pack: [
         { pack: 'gems_pack_10', count: 8, rubies: 80, votes: 8 },
         { pack: 'starter_tribute_5', count: 3, rubies: 240, votes: 15 },
@@ -440,21 +464,12 @@ router.get('/dashboard', adminAuth, async (req, res) => {
         pool.query(
           `
           SELECT
-            COUNT(*)::int AS all_time,
-            COUNT(*) FILTER (WHERE ${MSK_DAY})::int AS today,
-            COALESCE(SUM(rubies) FILTER (WHERE ${MSK_DAY}), 0)::int AS rubies_today,
-            COALESCE(SUM(votes) FILTER (WHERE ${MSK_DAY}), 0)::int AS votes_today
-          FROM (
-            SELECT DISTINCT ON (COALESCE(NULLIF(props->>'order_id', ''), id::text))
-              created_at,
-              COALESCE(NULLIF(props->>'rubies', '')::int, 0) AS rubies,
-              COALESCE(NULLIF(props->>'votes', '')::int, 0) AS votes
-            FROM analytics_events
-            WHERE event IN (${iapList})
-            ORDER BY COALESCE(NULLIF(props->>'order_id', ''), id::text),
-              CASE WHEN props->>'source' = 'vk_callback' THEN 0 ELSE 1 END,
-              id
-          ) uniq
+            COUNT(*) FILTER (WHERE NOT is_test)::int AS all_time,
+            COUNT(*) FILTER (WHERE NOT is_test AND ${MSK_DAY})::int AS today,
+            COALESCE(SUM(rubies) FILTER (WHERE NOT is_test AND ${MSK_DAY}), 0)::int AS rubies_today,
+            COALESCE(SUM(votes) FILTER (WHERE NOT is_test AND ${MSK_DAY}), 0)::int AS votes_today,
+            COUNT(*) FILTER (WHERE is_test)::int AS test_all_time
+          FROM (${purchasesSql(iapList)}) uniq
           `,
           IAP_EVENTS
         ),
@@ -465,17 +480,8 @@ router.get('/dashboard', adminAuth, async (req, res) => {
             COUNT(*)::int AS count,
             COALESCE(SUM(rubies), 0)::int AS rubies,
             COALESCE(SUM(votes), 0)::int AS votes
-          FROM (
-            SELECT DISTINCT ON (COALESCE(NULLIF(props->>'order_id', ''), id::text))
-              COALESCE(NULLIF(props->>'pack', ''), event) AS pack,
-              COALESCE(NULLIF(props->>'rubies', '')::int, 0) AS rubies,
-              COALESCE(NULLIF(props->>'votes', '')::int, 0) AS votes
-            FROM analytics_events
-            WHERE event IN (${iapList})
-            ORDER BY COALESCE(NULLIF(props->>'order_id', ''), id::text),
-              CASE WHEN props->>'source' = 'vk_callback' THEN 0 ELSE 1 END,
-              id
-          ) uniq
+          FROM (${purchasesSql(iapList)}) uniq
+          WHERE NOT is_test
           GROUP BY pack
           ORDER BY count DESC
           `,
@@ -483,21 +489,8 @@ router.get('/dashboard', adminAuth, async (req, res) => {
         ),
         pool.query(
           `
-          SELECT created_at, pack, user_id, rubies, votes, source
-          FROM (
-            SELECT DISTINCT ON (COALESCE(NULLIF(props->>'order_id', ''), id::text))
-              created_at,
-              COALESCE(NULLIF(props->>'pack', ''), event) AS pack,
-              user_id,
-              COALESCE(NULLIF(props->>'rubies', '')::int, 0) AS rubies,
-              COALESCE(NULLIF(props->>'votes', '')::int, 0) AS votes,
-              COALESCE(props->>'source', 'client') AS source
-            FROM analytics_events
-            WHERE event IN (${iapList})
-            ORDER BY COALESCE(NULLIF(props->>'order_id', ''), id::text),
-              CASE WHEN props->>'source' = 'vk_callback' THEN 0 ELSE 1 END,
-              id DESC
-          ) uniq
+          SELECT created_at, pack, user_id, rubies, votes, source, is_test
+          FROM (${purchasesSql(iapList)}) uniq
           ORDER BY created_at DESC
           LIMIT 20
           `,
@@ -680,6 +673,7 @@ router.get('/dashboard', adminAuth, async (req, res) => {
           all_time: Number(buy.all_time || 0),
           rubies_today: Number(buy.rubies_today || 0),
           votes_today: Number(buy.votes_today || 0),
+          test_all_time: Number(buy.test_all_time || 0),
           by_pack: (packRows.rows || []).map((row) => ({
             pack: row.pack,
             count: Number(row.count || 0),
@@ -692,7 +686,8 @@ router.get('/dashboard', adminAuth, async (req, res) => {
             user_id: maskUserId(row.user_id),
             rubies: Number(row.rubies || 0),
             votes: Number(row.votes || 0),
-            source: row.source || 'client'
+            source: row.source || 'client',
+            test: Boolean(row.is_test)
           }))
         },
         buttons,

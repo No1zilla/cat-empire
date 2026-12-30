@@ -6,11 +6,11 @@
  */
 
 export const RUBY_PACKS = [
-  { id: 'gems_pack_10', rubies: 10, votes: 1, stars: 50, title: 'Горсть', hint: '2 авто-слияния', icon: 'ruby' },
-  { id: 'gems_pack_50', rubies: 50, votes: 4, stars: 200, title: 'Кошель', hint: '+25% рубинов', icon: 'ruby' },
-  { id: 'gems_pack_150', rubies: 150, votes: 10, stars: 500, title: 'Ларь', hint: '+50% рубинов', icon: 'chest' },
+  { id: 'gems_pack_10', rubies: 10, votes: 1, stars: 50, title: 'Горсть', hint: '2 авто-слияния', icon: 'rubies1' },
+  { id: 'gems_pack_50', rubies: 50, votes: 4, stars: 200, title: 'Кошель', hint: '+25% рубинов', icon: 'rubies2' },
+  { id: 'gems_pack_150', rubies: 150, votes: 10, stars: 500, title: 'Ларь', hint: '+50% рубинов', icon: 'rubies3' },
   { id: 'gems_pack_450', rubies: 450, votes: 25, stars: 1200, title: 'Сокровищница', hint: '+80% · берут чаще', icon: 'chest' },
-  { id: 'gems_pack_1400', rubies: 1400, votes: 65, stars: 3000, title: 'Казна империи', hint: '+115% рубинов', icon: 'chest' }
+  { id: 'gems_pack_1400', rubies: 1400, votes: 65, stars: 3000, title: 'Казна империи', hint: '+115% рубинов', icon: 'rubies5' }
 ];
 
 const HOUR = 60 * 60 * 1000;
@@ -26,19 +26,19 @@ export const OFFERS = {
   },
   edict: {
     id: 'edict_seven_nights', rubies: 40, votes: 8, stars: 250, edict: true,
-    title: 'Указ семи ночей', hint: '×2 на 7 дней и паёк 8 рубинов в день', icon: 'crown'
+    title: 'Указ семи ночей', hint: '×2 на 7 дней и паёк 8 рубинов в день', icon: 'edict'
   },
   throne: {
     id: 'perm_income_x2', rubies: 0, votes: 25, stars: 1200, perm: 'x2',
-    title: 'Золотой трон', hint: 'двойной доход навсегда', icon: 'crown'
+    title: 'Золотой трон', hint: 'двойной доход навсегда', icon: 'throne'
   },
   helper: {
     id: 'perm_auto_merge', rubies: 0, votes: 40, stars: 1900, perm: 'auto',
-    title: 'Кот-помощник', hint: '«Соединить» бесплатно навсегда', icon: 'gift'
+    title: 'Кот-помощник', hint: '«Соединить» бесплатно навсегда', icon: 'helper'
   },
   night: {
     id: 'perm_offline', rubies: 0, votes: 12, stars: 600, perm: 'offline',
-    title: 'Ночной дозор', hint: 'офлайн-доход 100% за 24 часа', icon: 'clan'
+    title: 'Ночной дозор', hint: 'офлайн-доход 100% за 24 часа', icon: 'night'
   },
   pass: {
     id: 'season_pass', rubies: 0, votes: 20, stars: 900, pass: true,
@@ -55,7 +55,7 @@ export const OFFERS = {
   // Крупные наборы: тем, кто платит много, паков рубинов мало. Выгода растёт с ценой.
   feast: {
     id: 'deal_feast', rubies: 1100, votes: 50, stars: 2300, boosterMs: 24 * HOUR, tickets: 30,
-    title: 'Царский пир', hint: '1100 рубинов · 30 билетов · сутки ×2', icon: 'gift'
+    title: 'Царский пир', hint: '1100 рубинов · 30 билетов · сутки ×2', icon: 'feast'
   },
   pharaoh: {
     id: 'deal_pharaoh', rubies: 2400, votes: 100, stars: 4600, boosterMs: 72 * HOUR, tickets: 80,
@@ -63,11 +63,11 @@ export const OFFERS = {
   },
   whole: {
     id: 'deal_empire', rubies: 5200, votes: 200, stars: 9000, boosterMs: 168 * HOUR, tickets: 200,
-    title: 'Вся империя', hint: '5200 рубинов · 200 билетов · неделя ×2', icon: 'crown'
+    title: 'Вся империя', hint: '5200 рубинов · 200 билетов · неделя ×2', icon: 'rubies5'
   },
   noads: {
     id: 'perm_noads', rubies: 0, votes: 20, stars: 900, perm: 'noads',
-    title: 'Без рекламы', hint: 'награды без роликов, до 10 в день', icon: 'gift'
+    title: 'Без рекламы', hint: 'награды без роликов, до 10 в день', icon: 'noads'
   },
   deck: {
     id: 'deck_royal', rubies: 0, votes: 12, stars: 550, back: 'royal',
@@ -75,7 +75,7 @@ export const OFFERS = {
   },
   cup: {
     id: 'cup_ticket', rubies: 0, votes: 15, stars: 700, cup: true,
-    title: 'Билет турнира', hint: 'приз этой недели ×2', icon: 'trophy'
+    title: 'Билет турнира', hint: 'приз этой недели ×2', icon: 'ticket'
   }
 };
 

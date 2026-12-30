@@ -3,7 +3,9 @@
 Котики и иконки вырезаются из фона (art/cut.swift), выравниваются по низу в
 квадрате и сжимаются в WebP. Фоны и ключевой арт только сжимаются.
 
-usage: swiftc -O art/cut.swift -o art/cut && python3 art/build.py
+Готовые файлы свежее исходника пропускаются; --all пережимает всё.
+
+usage: swiftc -O art/cut.swift -o art/cut && python3 art/build.py [--all]
 """
 import os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFilter
@@ -25,13 +27,24 @@ def cut(names):
         subprocess.run([os.path.join(ROOT, 'cut'), *args], check=True)
 
 
-def square(img, size, fill=0.96):
+# Широкие вещи, которые не стоят на полу: в карточке им место посередине.
+CENTERED = {'icon_rubies1', 'icon_edict', 'icon_ticket', 'icon_feast'}
+
+
+def fresh(src, out):
+    """Готовый файл новее исходника — пережимать незачем."""
+    dst = os.path.join(OUT, out)
+    return '--all' not in sys.argv and os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src)
+
+
+def square(img, size, fill=0.96, centered=False):
     """Вписать в квадрат: по центру, низ на одной линии, чтобы коты стояли ровно."""
     img = img.crop(img.getchannel('A').point(lambda a: 255 if a > 12 else 0).getbbox())
     scale = size * fill / max(img.size)
     img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.LANCZOS)
     canvas = Image.new('RGBA', (size, size))
-    canvas.alpha_composite(img, ((size - img.width) // 2, size - img.height - round(size * (1 - fill) / 2)))
+    top = (size - img.height) // 2 if centered else size - img.height - round(size * (1 - fill) / 2)
+    canvas.alpha_composite(img, ((size - img.width) // 2, top))
     return canvas
 
 
@@ -92,7 +105,8 @@ def main():
     os.makedirs(CUT, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
     cats = [f'cat_{i}' for i in range(1, 16)]
-    icons = [f'icon_{n}' for n in ('coin', 'chest', 'piggy', 'gift', 'crown', 'clan', 'trophy', 'basket', 'litter', 'bolt')]
+    icons = [f'icon_{n}' for n in ('coin', 'chest', 'piggy', 'gift', 'crown', 'clan', 'trophy', 'basket', 'litter', 'bolt',
+                                     'rubies1', 'rubies2', 'rubies3', 'rubies5', 'throne', 'helper', 'night', 'noads', 'edict', 'ticket', 'lock', 'paw', 'feast')]
     cut(cats + icons + ['cushion'])
     missing = []
     for name in cats + icons:
@@ -100,9 +114,10 @@ def main():
         if not os.path.exists(src):
             missing.append(name)
             continue
-        save(square(Image.open(src).convert('RGBA'), 384 if name in cats else 192), name)
+        if not fresh(src, name + '.webp'):
+            save(square(Image.open(src).convert('RGBA'), 384 if name in cats else 192, centered=name in CENTERED), name)
     cushion = os.path.join(CUT, 'cushion.png')
-    if os.path.exists(cushion):
+    if os.path.exists(cushion) and not fresh(cushion, 'cushion.webp'):
         # Подушка тянется на всю ячейку, без полей.
         img = Image.open(cushion).convert('RGBA')
         save(img.crop(img.getchannel('A').point(lambda a: 255 if a > 12 else 0).getbbox()).resize((192, 192), Image.LANCZOS), 'cushion')
@@ -113,13 +128,14 @@ def main():
         if not os.path.exists(src):
             missing.append(name)
             continue
-        save(Image.open(src).convert('RGB'), name, quality)
+        if not fresh(src, name + '.webp'):
+            save(Image.open(src).convert('RGB'), name, quality)
     meadow_path = os.path.join(RAW, 'bg_meadow.png')
     if os.path.exists(meadow_path):
         meadow = Image.open(meadow_path).convert('RGB')
         for level in range(1, 16):
             src = os.path.join(CUT, f'cat_{level}.png')
-            if os.path.exists(src):
+            if os.path.exists(src) and not fresh(src, f'story_{level}.jpg'):
                 story(level, Image.open(src).convert('RGBA'), meadow)
     print('missing:', ', '.join(missing) or 'nothing')
 

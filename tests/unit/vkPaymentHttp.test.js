@@ -56,6 +56,9 @@ export async function runVkPaymentHttpTests() {
   assert.strictEqual(charged.response.app_order_id, 2044861);
   assert.strictEqual(isVkChargeNotification(order), true);
   const analytics = buildChargeAnalyticsEvent(order);
+  assert.strictEqual(analytics.props.test, order.notification_type.endsWith('_test'));
+  assert.strictEqual(buildChargeAnalyticsEvent({ ...order, notification_type: 'order_status_change' }).props.test, false);
+  assert.strictEqual(buildChargeAnalyticsEvent({ ...order, notification_type: 'order_status_change_test' }).props.test, true);
   assert.strictEqual(analytics.event, 'iap_purchase_completed');
   assert.strictEqual(analytics.props.pack, 'gems_pack_10');
   assert.strictEqual(analytics.props.rubies, 10);

@@ -10,7 +10,6 @@ if (typeof globalThis.localStorage === 'undefined') {
 }
 
 import { Economy } from './Economy.js';
-import { quoteFillAll } from './fillAllPurchase.js';
 
 console.log('🧪 ЗАПУСК СПЕЦИАЛИЗИРОВАННОГО ТЕСТ-СУИТА КНОПКИ «ЗАПОЛНИТЬ» (FillAllButton State Machine)...\n');
 
@@ -27,7 +26,7 @@ class MockGrid {
 // Эмулятор бизнес-логики getFillData() из FillAllButton
 function getFillData(grid, economy) {
   if (!grid || !economy) return { count: 0, cost: 0, freeSlotsCount: 0 };
-  return quoteFillAll(grid.getFreeSlotsCount(), economy.coins, economy.totalCatsBought || 0);
+  return economy.quoteFill(grid.getFreeSlotsCount());
 }
 
 // Эмулятор вызова обработчика onTriggerFillAll из Game.js
@@ -43,7 +42,7 @@ function handleTriggerFillAll(grid, economy, requestedCount, overrideCost) {
     return { success: false, reason: 'FULL', spawnCount: 0, costSpent: 0 };
   }
 
-  const quote = quoteFillAll(freeSlots.length, economy ? economy.coins : 0, economy ? economy.totalCatsBought : 0);
+  const quote = economy.quoteFill(freeSlots.length);
   const spawnCount = quote.count;
   const actualTotalCost = quote.cost;
 
@@ -91,16 +90,16 @@ econ2.setBalance(50, 10, 0, 0); // 50 монет. unitCost = 1 💰 per cat. 25 
 
 const data2 = getFillData(grid2, econ2);
 console.assert(data2.freeSlotsCount === 25, `❌ Должно быть 25 свободных слотов`);
-console.assert(data2.count === 10, `❌ На 50 монет при растущей цене выкупается 10 котов, получено: ${data2.count}`);
-console.assert(data2.cost === 46, `❌ Стоимость 10 котов должна быть 46, получено: ${data2.cost}`);
+console.assert(data2.count === 22, `❌ На 50 монет при растущей цене выкупается 22 кота, получено: ${data2.count}`);
+console.assert(data2.cost === 49, `❌ Стоимость 22 котов должна быть 49, получено: ${data2.cost}`);
 
 const startCoins2 = econ2.coins;
 const res2 = handleTriggerFillAll(grid2, econ2, data2.count, data2.cost);
 console.assert(res2.success === true, `❌ Заполнение должно завершиться успехом`);
-console.assert(res2.spawnCount === 10, `❌ Должно заспавниться 10 котиков`);
-console.assert(econ2.coins === startCoins2 - 46, `❌ Остаток монет должен быть 4 (50 - 46)`);
-console.assert(econ2.totalCatsBought === 10, `❌ Всего куплено котиков должно стать 10`);
-console.log('  [Pass] Кнопка выкупила 10 котиков за 46 монет, без бесплатного режима!\n');
+console.assert(res2.spawnCount === 22, `❌ Должно заспавниться 22 котика`);
+console.assert(econ2.coins === startCoins2 - 49, `❌ Остаток монет должен быть 1 (50 - 49)`);
+console.assert(econ2.totalCatsBought === 22, `❌ Всего куплено котиков должно стать 22`);
+console.log('  [Pass] Кнопка выкупила 22 котика за 49 монет, без бесплатного режима!\n');
 
 // -------------------------------------------------------------
 // ТЕСТ 3: Состояние 3 — При 0 монет заполнение не бесплатное

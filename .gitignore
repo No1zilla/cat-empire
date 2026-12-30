@@ -27,3 +27,6 @@ snapshots/diffs/
 .vscode/mcp.json
 .vscode/extensions.json
 .claude/
+
+# отчёты с данными игроков
+analytics/out/

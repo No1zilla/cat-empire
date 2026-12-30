@@ -1,13 +1,9 @@
-import { Container, Graphics, Text, TextStyle, Sprite } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import { CONFIG } from '../config.js';
-import { UIUtils } from '../utils/UIUtils.js';
-import { TOKENS } from '../styles/design-tokens.js';
-import { getCatTexture } from '../utils/catTextures.js';
 import { eventBus } from '../utils/EventBus.js';
+import { button, catPic, label, rays, UI } from './kit.js';
 
-/**
- * Кульминация 15 уровня — Кото-Бог (TASK-027).
- */
+/** Вершина мира: пятнадцатый уровень, Кото-Бог и дорога на следующую землю. */
 export class AscensionModal extends Container {
   constructor(app, { onFly, onStay } = {}) {
     super();
@@ -25,86 +21,34 @@ export class AscensionModal extends Container {
   _draw() {
     const W = CONFIG.GAME_WIDTH;
     const H = CONFIG.GAME_HEIGHT;
-    const font = TOKENS.typography.fontFamily;
+    const heroY = H / 2 - 70;
+    this._heroY = heroY;
 
     const overlay = new Graphics();
-    overlay.rect(0, 0, W, H);
-    overlay.fill({ color: 0x07040d, alpha: 0.92 });
+    overlay.rect(0, 0, W, H).fill({ color: 0x1a0b2e, alpha: 0.9 });
     overlay.eventMode = 'static';
     overlay.on('pointerdown', (e) => e.stopPropagation());
     this.addChild(overlay);
 
+    this._rays = new Container();
+    this._rays.position.set(W / 2, heroY);
+    this._rays.addChild(rays(Math.max(W, H) * 0.75, 0xffb52e, 0.35, false), rays(180, 0xffe27a, 0.4));
     this._fxLayer = new Container();
-    this.addChild(this._fxLayer);
+    this.addChild(this._rays, this._fxLayer);
 
-    const title = new Text({
-      text: 'КОТО-БОГ ПРОБУДИЛСЯ',
-      style: new TextStyle({
-        fontFamily: font,
-        fontSize: 22,
-        fontWeight: 'bold',
-        fill: ['#FFD15C', '#ffffff'],
-        dropShadow: { color: '#000000', alpha: 0.8, blur: 6 },
-        letterSpacing: 1
-      })
-    });
-    title.anchor.set(0.5);
-    title.position.set(W / 2, 110);
-    this.addChild(title);
-
-    const tex = getCatTexture(15);
-    if (tex) {
-      const sprite = new Sprite(tex);
-      sprite.anchor.set(0.5);
-      sprite.width = 180;
-      sprite.height = 180;
-      sprite.position.set(W / 2, 270);
-      this.addChild(sprite);
-    } else {
-      const emoji = new Text({
-        text: '🏆',
-        style: new TextStyle({ fontSize: 96 })
-      });
-      emoji.anchor.set(0.5);
-      emoji.position.set(W / 2, 270);
-      this.addChild(emoji);
-    }
-
-    const reward = new Text({
-      text: 'Империя покорила небеса!\nНаграда: +50 рубинов. Портал на землю дюн открыт.',
-      style: new TextStyle({
-        fontFamily: font,
-        fontSize: 14,
-        fill: '#ffffff',
-        align: 'center',
-        dropShadow: { color: '#000000', alpha: 0.6, blur: 3 }
-      })
-    });
-    reward.anchor.set(0.5);
-    reward.position.set(W / 2, 390);
-    this.addChild(reward);
-
-    const flyBtn = UIUtils.createButton(
-      (W - 240) / 2,
-      450,
-      240,
-      48,
-      'ЛЕТЕТЬ НА ЗЕМЛЮ ДЮН',
-      0xFF6B6B,
-      () => this._fly()
-    );
-    this.addChild(flyBtn);
-
-    const stayBtn = UIUtils.createButton(
-      (W - 240) / 2,
-      508,
-      240,
-      40,
-      'Позже',
-      0x3d356c,
-      () => this._stay()
-    );
-    this.addChild(stayBtn);
+    const middle = (node, y) => {
+      node.anchor.set(0.5);
+      node.position.set(W / 2, y);
+      this.addChild(node);
+    };
+    middle(label('КОТО-БОГ ПРОБУДИЛСЯ!', { size: 32, fill: '#ffe27a', weight: '900', outline: 0x5a1d8c, fit: W - 24 }), heroY - 200);
+    const cat = catPic(15, 300);
+    if (cat) middle(cat, heroY);
+    middle(label('Империя покорила небеса. +50 рубинов!\nОткрыта дорога на Землю дюн.', {
+      size: 17, fill: UI.white, weight: '900', outline: 0x2a1250, align: 'center'
+    }), heroY + 188);
+    this.addChild(button(W / 2 - 145, heroY + 232, 290, 62, 'Лететь в дюны', UI.green, () => this._fly(), { size: 23 }));
+    this.addChild(button(W / 2 - 80, heroY + 306, 160, 42, 'Позже', UI.grey, () => this._stay()));
   }
 
   _burst() {
@@ -116,7 +60,7 @@ export class AscensionModal extends Container {
       if (i % 2 === 0) p.star(0, 0, 4, size, size * 0.45);
       else p.circle(0, 0, size);
       p.fill(colors[i % colors.length]);
-      p.position.set(W / 2, 270);
+      p.position.set(W / 2, this._heroY);
       this._fxLayer.addChild(p);
       this._particles.push({
         g: p,
@@ -128,6 +72,7 @@ export class AscensionModal extends Container {
 
     const tick = () => {
       if (this.destroyed) return;
+      this._rays.rotation += 0.005;
       this._particles.forEach((p) => {
         p.vy += 0.18;
         p.g.x += p.vx;

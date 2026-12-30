@@ -1,9 +1,7 @@
-import { Container, Graphics, Text, TextStyle } from 'pixi.js';
-import { CONFIG } from '../config.js';
-import { UIUtils } from '../utils/UIUtils.js';
-import { TOKENS } from '../styles/design-tokens.js';
+import { Container, Graphics } from 'pixi.js';
 import { fetchLeaderboard } from '../api/client.js';
 import { formatLeaderName, buildLeaderboardRows } from './leaderboardRows.js';
+import { Panel, button, card, catPic, centered, icon, label, UI, CONTENT_W } from './kit.js';
 
 export { formatLeaderName, buildLeaderboardRows };
 
@@ -15,132 +13,78 @@ function currentVkId() {
   }
 }
 
-/**
- * Таблица лидеров по максимальному уровню котика.
- */
-export class LeaderboardModal extends Container {
+const MEDALS = [0xf6c451, 0xc9d2de, 0xd9925a];
+
+/** Таблица лидеров по уровню лучшего котика. */
+export class LeaderboardModal extends Panel {
   constructor(app, playerStats = {}, onClose) {
-    super();
-    this.app = app;
+    super(app, { title: 'ТОП ДВОРА', height: 580, onClose });
     this.playerStats = playerStats;
-    this.onClose = onClose || (() => {});
-    this.eventMode = 'static';
-    this.zIndex = 999999;
-    this._drawLoading();
-    this._load().catch(() => {
-      this._drawFrame('Топ не загрузился. Открой ещё раз.', []);
-    });
+    this._show('Зовём котов со всего двора…');
+    this._start();
   }
 
-  _drawLoading() {
-    this._drawFrame('Загружаем топ игроков...');
+  _start() {
+    this._load().catch(() => this._show('Топ не загрузился', [], true));
   }
 
-  _drawFrame(statusText, rows = []) {
-    this.removeChildren();
-    const W = CONFIG.GAME_WIDTH;
-    const H = CONFIG.GAME_HEIGHT;
-    const font = TOKENS.typography.fontFamily;
+  _show(status, rows = [], retry = false) {
+    this._view = { status, rows, retry };
+    this.refresh();
+  }
 
-    const overlay = new Graphics();
-    overlay.rect(0, 0, W, H);
-    overlay.fill({ color: 0x07040d, alpha: 0.88 });
-    overlay.eventMode = 'static';
-    overlay.on('pointerdown', (e) => e.stopPropagation());
-    this.addChild(overlay);
-
-    const modalW = 350;
-    const modalH = 520;
-    const modalX = (W - modalW) / 2;
-    const modalY = (H - modalH) / 2;
-
-    const bg = new Graphics();
-    bg.roundRect(modalX, modalY, modalW, modalH, 20);
-    bg.fill(0x15102A);
-    bg.stroke({ color: 0xFFD15C, width: 2.5 });
-    this.addChild(bg);
-
-    const title = new Text({
-      text: 'ТОП ДВОРА',
-      style: new TextStyle({
-        fontFamily: font,
-        fontSize: 20,
-        fontWeight: 'bold',
-        fill: '#ffffff',
-        dropShadow: { color: '#000000', alpha: 0.6, blur: 3 }
-      })
-    });
-    title.anchor.set(0.5);
-    title.position.set(W / 2, modalY + 28);
-    this.addChild(title);
-
-    const hint = new Text({
-      text: 'по уровню котика',
-      style: new TextStyle({ fontFamily: font, fontSize: 11, fill: TOKENS.colors.textMuted || '#9ca3af' })
-    });
-    hint.anchor.set(0.5);
-    hint.position.set(W / 2, modalY + 48);
-    this.addChild(hint);
-
-    if (statusText) {
-      const status = new Text({
-        text: statusText,
-        style: new TextStyle({ fontFamily: font, fontSize: 13, fill: TOKENS.colors.textSecondary, align: 'center' })
-      });
-      status.anchor.set(0.5);
-      status.position.set(W / 2, modalY + 64);
-      this.addChild(status);
+  draw(content) {
+    const { status, rows, retry } = this._view;
+    centered(content, label('У кого самый высокий котик', { size: 14, fill: UI.dim }), 0);
+    if (status) {
+      const cup = icon('trophy', 130);
+      cup.position.set(CONTENT_W / 2, 150);
+      content.addChild(cup);
+      centered(content, label(status, { size: 17, align: 'center', wrap: CONTENT_W - 40 }), 232);
+      if (retry) {
+        content.addChild(button(90, 280, CONTENT_W - 180, 48, 'Повторить', UI.blue, () => {
+          this._show('Зовём котов со всего двора…');
+          this._start();
+        }));
+      }
     }
-
+    // Десять строк и место самого игрока, если он ниже.
+    const step = Math.min(46, (this.contentH - 26) / Math.max(1, rows.length));
     rows.forEach((row, index) => {
-      const y = modalY + 88 + index * 34;
-      const line = new Graphics();
-      line.roundRect(modalX + 16, y, modalW - 32, 30, 8);
-      line.fill(row.isYou ? 0x2d2158 : 0x1a1638);
-      this.addChild(line);
-
-      const place = row.rank || (index + 1);
-      const rank = new Text({
-        text: String(place),
-        style: new TextStyle({
-          fontFamily: font,
-          fontSize: 13,
-          fill: place <= 3 ? '#FFD15C' : '#ffffff',
-          fontWeight: 'bold'
-        })
-      });
-      rank.position.set(modalX + 26, y + 6);
-      this.addChild(rank);
-
-      const label = row.isYou && row.name !== 'Ты'
-        ? `${String(row.name || 'Игрок').slice(0, 12)} · ты`
-        : String(row.name || 'Игрок').slice(0, 16);
-      const name = new Text({
-        text: label,
-        style: new TextStyle({ fontFamily: font, fontSize: 13, fill: row.isYou ? '#FFD15C' : '#ffffff' })
-      });
-      name.position.set(modalX + 52, y + 7);
-      this.addChild(name);
-
-      const lvl = new Text({
-        text: `ур.${row.maxCatLevel || 1}`,
-        style: new TextStyle({ fontFamily: font, fontSize: 12, fill: TOKENS.colors.income })
-      });
-      lvl.anchor.set(1, 0);
-      lvl.position.set(modalX + modalW - 28, y + 8);
-      this.addChild(lvl);
+      const line = this._line(row, row.rank || index + 1, step - 5);
+      line.position.set(0, (status ? 330 : 26) + index * step);
+      content.addChild(line);
     });
+  }
 
-    const closeBtn = UIUtils.createButton(
-      modalX + (modalW - 140) / 2,
-      modalY + modalH - 48,
-      140,
-      34,
-      'ЗАКРЫТЬ',
-      0x3d356c,
-      () => this._close()
-    );
-    this.addChild(closeBtn);
+  _line(row, place, h) {
+    const box = new Container();
+    box.addChild(card(CONTENT_W, h, { highlight: row.isYou, radius: 12 }));
+    const mid = h / 2;
+    if (place <= 3) {
+      const medal = new Graphics();
+      medal.circle(22, mid, Math.min(14, mid - 3)).fill(MEDALS[place - 1]).stroke({ color: 0x8a5a1c, width: 1.5 });
+      box.addChild(medal);
+    }
+    const rank = label(String(place), { size: 15, weight: '900' });
+    rank.anchor.set(0.5);
+    rank.position.set(22, mid);
+    box.addChild(rank);
+
+    const pic = catPic(row.maxCatLevel || 1, h - 4);
+    if (pic) {
+      pic.position.set(58, mid);
+      box.addChild(pic);
+    }
+    const name = String(row.name || 'Игрок');
+    const who = label(row.isYou && name !== 'Ты' ? `${name} · ты` : name, { size: 15, fit: 180 });
+    who.anchor.set(0, 0.5);
+    who.position.set(82, mid);
+    const level = label(`ур. ${row.maxCatLevel || 1}`, { size: 14, fill: UI.gold, weight: '900' });
+    level.anchor.set(1, 0.5);
+    level.position.set(CONTENT_W - 14, mid);
+    box.addChild(who, level);
+    return box;
   }
 
   async _load() {
@@ -151,18 +95,9 @@ export class LeaderboardModal extends Container {
     }
     const youVk = String(this.playerStats.vkId || currentVkId() || '');
     const built = buildLeaderboardRows(data, this.playerStats, youVk);
-    const status = built.status === 'error'
-      ? 'Топ не загрузился. Открой ещё раз.'
-      : built.status === 'empty'
-        ? 'Пока ты один на вершине.'
-        : '';
-    this._drawFrame(status, built.rows);
-  }
-
-  _close() {
-    if (typeof this.onClose === 'function') this.onClose();
-    if (this.parent) this.parent.removeChild(this);
-    this.destroy({ children: true });
+    if (this.destroyed) return;
+    if (built.status === 'error') this._show('Топ не загрузился', [], true);
+    else this._show(built.status === 'empty' ? 'Пока ты один на вершине' : '', built.rows);
   }
 }
 

@@ -83,7 +83,9 @@ export async function buyProduct(id, {
   }
 
   markOrderProcessed(orderId);
-  tracker.track('iap_purchase_completed', { pack: product.id, votes: product.votes, rubies: product.rubies });
+  tracker.track('iap_purchase_completed', {
+    pack: product.id, votes: product.votes, rubies: product.rubies, order_id: String(orderId)
+  });
   return { status: 'ok', product };
 }
 

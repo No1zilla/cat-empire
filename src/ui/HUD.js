@@ -5,6 +5,7 @@ import { TOKENS } from '../styles/design-tokens.js';
 import { getPlatform } from '../platform/index.js';
 import { gameTextStyle } from '../utils/PaintedUI.js';
 import { artSprite } from '../utils/art.js';
+import UIIcons from '../utils/UIIcons.js';
 
 /**
  * Премиальный HUD AAA-уровня с подключением TOKENS (TASK-047)
@@ -88,8 +89,8 @@ export class HUD extends Container {
 
     const coinsStyle = new TextStyle({
       fontFamily: font,
-      fontSize: 12,
-      fontWeight: 'bold',
+      fontSize: 14,
+      fontWeight: '900',
       fill: '#ffffff',
       stroke: { color: 0x1c0f3d, width: 2.0, join: 'round' },
       dropShadow: { color: '#000000', alpha: 0.6, blur: 2, distance: 1 }
@@ -107,8 +108,8 @@ export class HUD extends Container {
 
     const gemsStyle = new TextStyle({
       fontFamily: font,
-      fontSize: 12,
-      fontWeight: 'bold',
+      fontSize: 14,
+      fontWeight: '900',
       fill: '#ffffff',
       stroke: { color: 0x1c0f3d, width: 2.0, join: 'round' },
       dropShadow: { color: '#000000', alpha: 0.6, blur: 2, distance: 1 }
@@ -144,15 +145,17 @@ export class HUD extends Container {
       style: new TextStyle({
         fontFamily: font,
         fontSize: 13,
-        fontWeight: 'bold',
+        fontWeight: '900',
         fill: '#ffffff',
       stroke: { color: 0x1c0f3d, width: 2.2, join: 'round' },
         dropShadow: { color: '#000000', alpha: 0.55, blur: 2, distance: 1 }
       })
     });
     plusText.anchor.set(0.5);
-    plusText.position.set(plus5W / 2, capH / 2);
-    plus5.addChild(plusText);
+    plusText.position.set(plus5W / 2 + 8, capH / 2);
+    const film = UIIcons.video(17);
+    film.position.set(3, capH / 2 - 8.5);
+    plus5.addChild(plusText, film);
     plus5.on('pointertap', (e) => {
       if (e && e.stopPropagation) e.stopPropagation();
       this.onWatchRubyAd();
@@ -165,8 +168,8 @@ export class HUD extends Container {
 
     const ipsStyle = new TextStyle({
       fontFamily: font,
-      fontSize: 11,
-      fontWeight: 'bold',
+      fontSize: 13,
+      fontWeight: '900',
       fill: '#ffffff',
       stroke: { color: 0x1c0f3d, width: 1.8, join: 'round' },
       dropShadow: { color: '#000000', alpha: 0.6, blur: 2, distance: 1 }
@@ -177,11 +180,11 @@ export class HUD extends Container {
     this.addChild(this._ipsText);
 
     // 5. КНОПКА «🐾» Меню (auto-positioned)
-    const menuBtnContainer = createChip(menuBtnX, capY, menuBtnW, capH, 0x8e44ad, 0x9b59b6);
+    const menuBtnContainer = createChip(menuBtnX, capY, menuBtnW, capH, 0x8b5cf6, panelStroke);
 
-    const catPawIcon = UIUtils.createCatPawIcon(10);
-    catPawIcon.position.set(menuBtnW / 2, capH / 2);
-    menuBtnContainer.addChild(catPawIcon);
+    const burger = UIIcons.menu(24);
+    burger.position.set(menuBtnW / 2 - 12, capH / 2 - 12);
+    menuBtnContainer.addChild(burger);
 
     menuBtnContainer.eventMode = 'static';
     menuBtnContainer.cursor = 'pointer';

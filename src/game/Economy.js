@@ -1,8 +1,9 @@
 import { getCatData } from '../utils/catVisuals.js';
 import { BALANCE } from '../config/balance.js';
+import { quoteFillAll } from './fillAllPurchase.js';
 import { eventBus } from '../utils/EventBus.js';
 
-// Класс управления экономикой (Простая цена: 10 + totalCatsBought, ровно +1 монета за покупку)
+// Класс управления экономикой. Цены и уровень нового кота — в config/balance.js
 export class Economy {
   constructor(grid) {
     this.grid = grid;
@@ -11,15 +12,39 @@ export class Economy {
     this.totalCatsBought = 0;
     this.totalMerges = 0;
     this.incomePerSecond = 0;
+    this.baseIncome = 0; // доход поля без ×2 и мяты: от него считается цена
     this.incomeMultiplier = 1;
     this.mintPercent = 0;
     this._ticker = null;
     this.onUpdate = null; // (coins, gems, incomePerSecond) => void
   }
 
-  // Простая понятная цена: 10 монет + 1 монета за каждую совершённую покупку (каждый клик +1!)
+  /** Лучший открытый уровень. Игра подставляет свой счётчик, по умолчанию — лучший кот на поле. */
+  getMaxLevel() {
+    const slots = (this.grid && this.grid.slots) || [];
+    return slots.reduce((best, cat) => Math.max(best, (cat && cat.level) || 1), 1);
+  }
+
   getCatCost() {
-    return BALANCE.calculateCatCost(this.totalCatsBought);
+    return BALANCE.calculateCatCost(this.getMaxLevel(), this.baseIncome);
+  }
+
+  getSpawnLevel() {
+    return BALANCE.getSpawnCatLevel(this.getMaxLevel(), this.mintPercent);
+  }
+
+  quoteFill(freeSlotsCount) {
+    return quoteFillAll(freeSlotsCount, this.coins, {
+      maxLevel: this.getMaxLevel(), baseIncome: this.baseIncome, spawnLevel: this.getSpawnLevel()
+    });
+  }
+
+  /** «через 2 мин» — сколько копить до нужной суммы. */
+  waitText(cost) {
+    const sec = Math.ceil((cost - this.coins) / Math.max(1, this.incomePerSecond));
+    if (sec < 60) return `Ещё ${Math.max(1, sec)} сек`;
+    if (sec < 3600) return `Ещё ${Math.ceil(sec / 60)} мин`;
+    return `Ещё ${Math.ceil(sec / 3600)} ч`;
   }
 
   // Установить начальный баланс и счётчики статистики с умной авто-регенерацией
@@ -47,6 +72,7 @@ export class Economy {
         }
       });
     }
+    this.baseIncome = totalIncome;
     this.incomePerSecond = Math.floor(totalIncome * (this.incomeMultiplier || 1) * (1 + (this.mintPercent || 0) / 100));
   }
 

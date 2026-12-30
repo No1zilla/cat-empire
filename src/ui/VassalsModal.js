@@ -1,92 +1,33 @@
-import { Container, Graphics, Text, TextStyle } from 'pixi.js';
-import { CONFIG } from '../config.js';
 import { UIUtils } from '../utils/UIUtils.js';
-import { TOKENS } from '../styles/design-tokens.js';
 import { empireMeta } from '../game/EmpireMeta.js';
 import { eventTracker } from '../analytics/EventTracker.js';
+import { Panel, button, catPic, centered, label, rays, UI, CONTENT_W } from './kit.js';
 
-export class VassalsModal extends Container {
+/** Новая земля открыта: позвать друзей, один раз за награду. */
+export class VassalsModal extends Panel {
   constructor(app, economy, onInvite, onClose) {
-    super();
-    this.app = app;
+    super(app, { title: 'СОЗВАТЬ ВАССАЛОВ', height: 440, onClose });
     this.economy = economy;
     this.onInvite = onInvite || (async () => ({ success: false }));
-    this.onClose = onClose || (() => {});
-    this.eventMode = 'static';
     this.zIndex = 9999999;
-    this._draw();
+    this.refresh();
   }
 
-  _draw() {
-    const W = CONFIG.GAME_WIDTH;
-    const H = CONFIG.GAME_HEIGHT;
-    const font = TOKENS.typography.fontFamily;
-
-    const overlay = new Graphics();
-    overlay.rect(0, 0, W, H);
-    overlay.fill({ color: 0x07040d, alpha: 0.88 });
-    overlay.eventMode = 'static';
-    overlay.on('pointerdown', (e) => e.stopPropagation());
-    this.addChild(overlay);
-
-    const modalW = 330;
-    const modalH = 300;
-    const modalX = (W - modalW) / 2;
-    const modalY = (H - modalH) / 2;
-
-    const bg = new Graphics();
-    bg.roundRect(modalX, modalY, modalW, modalH, 20);
-    bg.fill(0x15102A);
-    bg.stroke({ color: 0xFFD15C, width: 2.5 });
-    this.addChild(bg);
-
-    const title = new Text({
-      text: 'СОЗВАТЬ ВАССАЛОВ',
-      style: new TextStyle({
-        fontFamily: font,
-        fontSize: 20,
-        fontWeight: 'bold',
-        fill: TOKENS.colors.gold
-      })
+  draw(content) {
+    const shine = rays(105);
+    shine.position.set(CONTENT_W / 2, 100);
+    content.addChild(shine);
+    [[2, -92, 118, 110], [4, 92, 118, 110], [9, 0, 100, 160]].forEach(([level, dx, y, size]) => {
+      const cat = catPic(level, size);
+      if (!cat) return;
+      cat.position.set(CONTENT_W / 2 + dx, y);
+      content.addChild(cat);
     });
-    title.anchor.set(0.5);
-    title.position.set(W / 2, modalY + 40);
-    this.addChild(title);
-
-    const sub = new Text({
-      text: 'Земля 2 взята. Пусть придут коты\nс соседних дворов. +10 рубинов, один раз.',
-      style: new TextStyle({
-        fontFamily: font,
-        fontSize: 13,
-        fill: '#cfc8e8',
-        align: 'center'
-      })
-    });
-    sub.anchor.set(0.5, 0);
-    sub.position.set(W / 2, modalY + 72);
-    this.addChild(sub);
-
-    const invite = UIUtils.createButton(
-      modalX + 24,
-      modalY + 150,
-      modalW - 48,
-      48,
-      'Созвать вассалов',
-      0x0077FF,
-      () => this._invite()
-    );
-    this.addChild(invite);
-
-    const later = UIUtils.createButton(
-      modalX + 24,
-      modalY + 210,
-      modalW - 48,
-      36,
-      'Позже',
-      0x3d356c,
-      () => this._close()
-    );
-    this.addChild(later);
+    centered(content, label('Вторая земля взята! Позови котов с соседних дворов и получи 10 рубинов. Один раз.', {
+      size: 15, wrap: CONTENT_W - 30, align: 'center'
+    }), 194);
+    content.addChild(button(10, 262, CONTENT_W - 20, 56, 'Созвать', UI.green, () => this._invite(), { size: 20 }));
+    content.addChild(button(90, 328, CONTENT_W - 180, 40, 'Позже', UI.grey, () => this.close(), { size: 14 }));
   }
 
   async _invite() {
@@ -97,18 +38,12 @@ export class VassalsModal extends Container {
       empireMeta.markVassalsSummoned();
       eventTracker.track('vassals_summoned', { reward_gems: 10 });
       if (stage) UIUtils.showToast(stage, `Вассалы услышали. +${UIUtils.formatRubies(10)}`);
-      this._close();
+      this.close();
     } else if (result && result.simulated) {
-      if (stage) UIUtils.showToast(stage, '🤝 Приглашения доступны внутри VK');
+      if (stage) UIUtils.showToast(stage, 'Приглашения доступны внутри VK');
     } else if (stage) {
       UIUtils.showToast(stage, 'Приглашение отменено');
     }
-  }
-
-  _close() {
-    if (typeof this.onClose === 'function') this.onClose();
-    if (this.parent) this.parent.removeChild(this);
-    this.destroy({ children: true });
   }
 }
 

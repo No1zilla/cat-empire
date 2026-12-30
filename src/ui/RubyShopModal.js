@@ -1,5 +1,7 @@
 /** Лавка империи: наборы, постоянные улучшения, паки рубинов и траты рубинов. */
-import { Panel, row, label, UI, CONTENT_W } from './kit.js';
+import { Container } from 'pixi.js';
+import { Panel, row, label, button, card, centered, icon, rays, UI, CONTENT_W } from './kit.js';
+import { loadArt, SHOP_ART } from '../utils/art.js';
 import { RUBY_PACKS, OFFERS, votesWord } from '../config/shopCatalog.js';
 import { RUBY_SINKS } from '../config/rewards.js';
 import { UIUtils } from '../utils/UIUtils.js';
@@ -11,15 +13,15 @@ import { describeReward, applyReward } from '../game/rewards.js';
 import { storageService } from '../services/StorageService.js';
 import { getPlatform } from '../platform/index.js';
 
-export const SHOP_ROW_H = 66;
-export const SHOP_ROW_GAP = 8;
+export const SHOP_ROW_H = 84;
+export const SHOP_ROW_GAP = 7;
 
 export const SHOP_TABS = [
   { id: 'sets', label: 'Наборы' },
   { id: 'big', label: 'Крупные' },
   { id: 'forever', label: 'Навсегда' },
   { id: 'rubies', label: 'Рубины' },
-  { id: 'spend', label: 'За рубины' }
+  { id: 'spend', label: 'Обмен' }
 ];
 
 /** Цена в валюте той площадки, где открыта игра. */
@@ -59,6 +61,7 @@ export class RubyShopModal extends Panel {
     context.game = game;
     context.changed = onClose || (() => {});
     this.refresh();
+    loadArt(SHOP_ART).then(() => this.refresh());
     try { eventTracker.trackShopOpened(source); } catch (e) {}
   }
 }
@@ -105,55 +108,109 @@ function renderShop(content, tab, panel, ctx) {
   }
 
   if (tab === 'big') {
-    [OFFERS.feast, OFFERS.pharaoh, OFFERS.whole].forEach((p) => offer(p, { highlight: p === OFFERS.pharaoh }));
+    const h = (panel.contentH - SHOP_ROW_GAP * 2) / 3;
+    [OFFERS.feast, OFFERS.pharaoh, OFFERS.whole].forEach((p, i) => {
+      const tile = bigDeal(p, h, i === 1, () => purchaseWithFeedback(panel, p.id, ctx.economy, ctx.changed));
+      tile.position.set(0, i * (h + SHOP_ROW_GAP));
+      content.addChild(tile);
+    });
     return;
   }
 
   if (tab === 'forever') {
     [OFFERS.throne, OFFERS.helper, OFFERS.night, OFFERS.noads, OFFERS.deck].forEach((p) => offer(p, { highlight: p === OFFERS.throne }));
-    const note = label('Покупается один раз и остаётся даже после сброса прогресса.', {
-      size: 12, fill: UI.dim, wrap: CONTENT_W - 20, align: 'center'
-    });
-    note.anchor.set(0.5, 0);
-    note.position.set(CONTENT_W / 2, y + 8);
-    content.addChild(note);
+    centered(content, label('Покупается один раз и остаётся с тобой навсегда, даже если начать игру заново.', {
+      size: 13, fill: UI.dim, wrap: CONTENT_W - 20, align: 'center'
+    }), y + 10);
     return;
   }
 
   if (tab === 'rubies') {
-    RUBY_PACKS.forEach((pack) => {
-      add(row({
-        art: pack.icon,
-        title: `${pack.title} · ${UIUtils.formatRubies(pack.rubies)}`,
-        subtitle: pack.hint,
-        highlight: pack.id === 'gems_pack_450',
-        h: SHOP_ROW_H,
-        action: {
-          label: priceLabel(pack),
-          onTap: () => purchaseWithFeedback(panel, pack.id, ctx.economy, ctx.changed)
-        }
-      }));
+    // Витрина: три малых мешка сверху, два больших снизу.
+    const topH = (panel.contentH - SHOP_ROW_GAP) * 0.45;
+    const lowH = panel.contentH - SHOP_ROW_GAP - topH;
+    RUBY_PACKS.forEach((pack, i) => {
+      const small = i < 3;
+      const cols = small ? 3 : 2;
+      const w = (CONTENT_W - SHOP_ROW_GAP * (cols - 1)) / cols;
+      const tile = rubyTile(pack, w, small ? topH : lowH, () => purchaseWithFeedback(panel, pack.id, ctx.economy, ctx.changed));
+      tile.position.set((small ? i : i - 3) * (w + SHOP_ROW_GAP), small ? 0 : topH + SHOP_ROW_GAP);
+      content.addChild(tile);
     });
     return;
   }
 
-  RUBY_SINKS.forEach((sink) => {
+  const h = Math.min(100, (panel.contentH + SHOP_ROW_GAP) / RUBY_SINKS.length - SHOP_ROW_GAP);
+  RUBY_SINKS.forEach((sink, i) => {
     const needsSlot = sink.reward.cat && ctx.game && ctx.game.grid.getFreeSlotIndex() < 0;
-    add(row({
+    const line = row({
       art: sink.icon,
       title: sink.title,
       subtitle: sink.reward.coinsMin
         ? `${describeReward(sink.reward, ctx.economy.incomePerSecond)} · ${sink.hint}`
         : needsSlot ? 'нет места на поле' : sink.hint,
-      h: SHOP_ROW_H,
+      h,
       action: {
-        label: UIUtils.formatRubies(sink.cost),
-        color: UI.pink,
+        label: String(sink.cost),
+        art: 'icon_ruby',
+        color: UI.purple,
         disabled: needsSlot,
         onTap: () => spendRubies(panel, sink, ctx)
       }
-    }));
+    });
+    line.position.set(0, i * (h + SHOP_ROW_GAP));
+    content.addChild(line);
   });
+}
+
+/** Пакет рубинов на витрине: выгода, картинка, сколько рубинов, цена. */
+function rubyTile(pack, w, h, onTap) {
+  const box = new Container();
+  const best = pack.id === 'gems_pack_450';
+  box.addChild(card(w, h, { highlight: best }));
+  const mid = (node, y) => {
+    node.anchor.set(0.5);
+    node.position.set(w / 2, y);
+    box.addChild(node);
+  };
+  mid(label(pack.title, { size: 15, fill: UI.dim, fit: w - 12 }), 17);
+
+  const picSize = Math.min(w - 10, h - 128);
+  const picY = 30 + picSize / 2;
+  if (best) {
+    const shine = rays(picSize * 0.52);
+    shine.position.set(w / 2, picY);
+    box.addChild(shine);
+  }
+  const pic = icon(pack.icon, picSize);
+  pic.position.set(w / 2, picY);
+  box.addChild(pic);
+
+  const amount = label(String(pack.rubies), { size: w > 150 ? 32 : 26, weight: '900', fill: '#fff3c9', outline: 0x8c1236 });
+  mid(amount, h - 82);
+  mid(label(best ? 'Берут чаще · +80%' : pack.hint, { size: 12, fill: UI.gold, fit: w - 12 }), h - 58);
+  box.addChild(button(7, h - 48, w - 14, 40, priceLabel(pack), UI.green, onTap, { size: 15 }));
+  return box;
+}
+
+/** Крупный набор: большая картинка и состав списком. */
+function bigDeal(product, h, best, onTap) {
+  const box = new Container();
+  box.addChild(card(CONTENT_W, h, { highlight: best }));
+  const size = Math.min(h - 14, 148);
+  const shine = rays(size * 0.5, 0xffb52e, 0.25);
+  shine.position.set(size / 2 + 8, h / 2);
+  const pic = icon(product.icon, size);
+  pic.position.set(size / 2 + 8, h / 2);
+  box.addChild(shine, pic);
+  const x = size + 20;
+  const title = label(product.title, { size: 19, weight: '900', fit: CONTENT_W - x - 10 });
+  title.position.set(x, 12);
+  const list = label(product.hint.split(' · ').join('\n'), { size: 15, fill: UI.gold });
+  list.position.set(x, 38);
+  box.addChild(title, list);
+  box.addChild(button(x, h - 54, CONTENT_W - x - 12, 44, priceLabel(product), UI.green, onTap, { size: 17 }));
+  return box;
 }
 
 async function spendRubies(panel, sink, ctx) {

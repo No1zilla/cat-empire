@@ -125,6 +125,33 @@ export function gift(size = 20, color = 0xffd15c) {
   return scaled(g, size);
 }
 
+/** Три полоски — меню. */
+export function menu(size = 22, color = 0xffffff) {
+  const g = new Graphics();
+  [6, 12, 18].forEach((y) => g.roundRect(3, y - 1.7, 18, 3.4, 1.7).fill({ color }));
+  return scaled(g, size);
+}
+
+/** Звезда редкости: полная или пустая. */
+export function star(size = 14, on = true) {
+  const g = new Graphics();
+  g.star(12, 12.6, 5, 11, 5.4).fill({ color: on ? 0xffc42e : 0xd9bf94 });
+  if (on) g.star(12, 12.6, 5, 11, 5.4).stroke({ color: 0xb86a06, width: 1.6, join: 'round' });
+  return scaled(g, size);
+}
+
+/** Шестерёнка — настройки. */
+export function gear(size = 40, color = 0xd8d0f5, hole = 0x3f3175) {
+  const g = new Graphics();
+  for (let i = 0; i < 8; i++) {
+    const a = (Math.PI / 4) * i;
+    g.circle(12 + Math.cos(a) * 8.6, 12 + Math.sin(a) * 8.6, 2.5).fill({ color });
+  }
+  g.circle(12, 12, 8.4).fill({ color });
+  g.circle(12, 12, 3.6).fill({ color: hole });
+  return scaled(g, size);
+}
+
 
 /**
  * Поставить иконку и подпись как одну центрированную пару.
@@ -152,4 +179,4 @@ export function centerIconLabel(icon, label, centerX, topY, gap = 6) {
   return { relayout };
 }
 
-export default { paw, box, bolt, book, lock, cross, check, video, help, trophy, gift, centerIconLabel };
+export default { paw, box, bolt, book, lock, cross, check, video, help, trophy, gift, menu, star, gear, centerIconLabel };

@@ -3,7 +3,9 @@ import { Container, Graphics, Text, TextStyle, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import { AdModal } from './AdModal.js';
 import { OutOfRubiesModal } from './OutOfRubiesModal.js';
+import { glossyButton } from '../utils/PaintedUI.js';
 import { UIUtils } from '../utils/UIUtils.js';
+import UIIcons from '../utils/UIIcons.js';
 import { ACTION_BTN_W, ACTION_BTN_H } from './actionRowLayout.js';
 import { eventTracker } from '../analytics/EventTracker.js';
 import { storageService } from '../services/StorageService.js';
@@ -21,8 +23,7 @@ export class AutoMergeButton extends Container {
     this.onOpenShop = onOpenShop || (() => {});
     this.onRescue = onRescue || (() => false);
 
-    this._btnBg = null;
-    this._shadowBg = null;
+    this._bg = null;
     this._btnText = null;
     this._subText = null;
     this._subContainer = null;
@@ -52,30 +53,14 @@ export class AutoMergeButton extends Container {
     this._innerContainer.position.set(btnWidth / 2, btnHeight / 2);
     this.addChild(this._innerContainer);
 
-    // 1. Нижняя объёмная тень
-    this._shadowBg = new Graphics();
-    this._shadowBg.roundRect(0, 4, btnWidth, btnHeight, 14);
-    this._shadowBg.fill(0x6c3483);
-    this._innerContainer.addChild(this._shadowBg);
-
-    // 2. Фон кнопки (Фиолетовый нативный градиент Рекламы VK)
-    this._btnBg = new Graphics();
-    this._btnBg.roundRect(0, 0, btnWidth, btnHeight, 14);
-    this._btnBg.fill(0x8e44ad);
-    this._btnBg.stroke({ color: '#ffffff', alpha: 0.6, width: 2 });
-    this._innerContainer.addChild(this._btnBg);
-
-    // 3. Блик
-    const shine = new Graphics();
-    shine.roundRect(2, 2, btnWidth - 4, 18, 10);
-    shine.fill({ color: 0xffffff, alpha: 0.22 });
-    this._innerContainer.addChild(shine);
+    this._bg = new Container();
+    this._innerContainer.addChild(this._bg);
 
     // 4. Текст кнопки "Соединить"
     const titleStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 13,
-      fontWeight: 'bold',
+      fontSize: 14,
+      fontWeight: '900',
       fill: '#ffffff',
       align: 'center',
       dropShadow: { color: '#000000', alpha: 0.5, blur: 3, distance: 1 }
@@ -91,8 +76,8 @@ export class AutoMergeButton extends Container {
 
     const subStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 13,
-      fontWeight: 'bold',
+      fontSize: 14,
+      fontWeight: '900',
       fill: '#ffffff',
       dropShadow: { color: '#000000', alpha: 0.7, blur: 2, distance: 1 }
     });
@@ -201,10 +186,9 @@ export class AutoMergeButton extends Container {
     }, 1200);
   }
 
-  _paintBg(color, shade, strokeAlpha) {
-    this._shadowBg?.clear().roundRect(0, 4, ACTION_BTN_W, ACTION_BTN_H, 14).fill(shade);
-    this._btnBg?.clear().roundRect(0, 0, ACTION_BTN_W, ACTION_BTN_H, 14).fill(color)
-      .stroke({ color: '#ffffff', alpha: strokeAlpha, width: 2 });
+  _paintBg(color) {
+    this._bg.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this._bg.addChild(glossyButton(ACTION_BTN_W, ACTION_BTN_H, color, { radius: 14 }));
   }
 
   updateLabel() {
@@ -220,8 +204,8 @@ export class AutoMergeButton extends Container {
 
     const subStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 12,
-      fontWeight: 'bold',
+      fontSize: 13,
+      fontWeight: '900',
       fill: '#ffffff',
       dropShadow: { color: '#000000', alpha: 0.7, blur: 2, distance: 1 }
     });
@@ -229,10 +213,10 @@ export class AutoMergeButton extends Container {
     if (hasEnoughGems) {
       if (this._btnText) {
         this._btnText.text = 'Соединить';
-        this._btnText.style.fontSize = 13;
+        this._btnText.style.fontSize = 14;
         this._btnText.position.set(btnWidth / 2 + TEXT_SHIFT, 6);
       }
-      this._paintBg(0x8e44ad, 0x6c3483, 0.6);
+      this._paintBg(0x8b5cf6);
 
       const textObj = new Text({ text: owned ? 'бесплатно' : '5', style: subStyle });
       textObj.anchor.set(0, 0.5);
@@ -254,30 +238,33 @@ export class AutoMergeButton extends Container {
       if (this._btnText) {
         this._btnText.text = '';
       }
-      this._paintBg(0x2ecc71, 0x1e8449, 0.8);
+      this._paintBg(0x2fbf6b);
 
       this._subContainer.removeChildren().forEach((c) => c.destroy({ children: true }));
 
       const btnStyle = new TextStyle({
         fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-        fontSize: 15,
+        fontSize: 14,
         fontWeight: 'bold',
         fill: '#ffffff',
         dropShadow: { color: '#000000', alpha: 0.5, blur: 3, distance: 1 }
       });
 
-      const titleObj = new Text({ text: '🎬 +5 ', style: btnStyle });
+      const film = UIIcons.video(20);
+      film.position.set(0, -10);
+      this._subContainer.addChild(film);
+      const titleObj = new Text({ text: '+5 ', style: btnStyle });
       titleObj.anchor.set(0, 0.5);
-      titleObj.position.set(0, 0);
+      titleObj.position.set(24, 0);
 
       const gemSize = 10;
       const gemIcon = UIUtils.createGemIcon(gemSize);
-      gemIcon.position.set(titleObj.width + gemSize, 0);
+      gemIcon.position.set(24 + titleObj.width + gemSize, 0);
 
       this._subContainer.addChild(titleObj);
       this._subContainer.addChild(gemIcon);
 
-      const totalWidth = titleObj.width + (gemSize * 2);
+      const totalWidth = 24 + titleObj.width + (gemSize * 2);
       this._subContainer.pivot.set(totalWidth / 2, 0);
       this._subContainer.position.set(btnWidth / 2 + TEXT_SHIFT, 25);
     }
@@ -294,8 +281,8 @@ export class AutoMergeButton extends Container {
         try {
           if (GEM_COST) this.economy.spendGems(GEM_COST);
           this._showWarning(GEM_COST
-            ? `−${UIUtils.formatRubies(GEM_COST)} (Слито ${mergesDone} пар!) ⚡`
-            : `Слито ${mergesDone} пар! ⚡`);
+            ? `−${UIUtils.formatRubies(GEM_COST)} (Слито ${mergesDone} пар!)`
+            : `Слито ${mergesDone} пар!`);
         } catch (e) {
           this._showWarning('Мало рубинов!');
           eventTracker.trackActionBlocked('no_rubies', {
@@ -306,7 +293,7 @@ export class AutoMergeButton extends Container {
           return;
         }
       } else {
-        this._showWarning('Нет пар для слияния! 🚫');
+        this._showWarning('Нет пар для слияния!');
         eventTracker.trackActionBlocked('no_pairs', { context: 'auto_merge' });
         this.updateLabel();
         return;

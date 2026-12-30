@@ -26,15 +26,15 @@ export class MetaRow extends Container {
     ITEMS.forEach((item, i) => {
       const box = new Container();
       box.position.set(margin + i * (w + gap), 0);
-      box.addChild(card(w, META_ROW_H - 4));
+      box.addChild(card(w, META_ROW_H - 4, { dark: true }));
 
-      const pic = icon(item.art, 40);
+      const pic = icon(item.art, 44);
       pic.position.set(w / 2, 22);
       box.addChild(pic);
 
-      const name = label(item.label, { size: 12 });
+      const name = label(item.label, { size: 13, fill: UI.white, outline: 0x2a1250 });
       name.anchor.set(0.5, 1);
-      name.position.set(w / 2, META_ROW_H - 6);
+      name.position.set(w / 2, META_ROW_H - 4);
       box.addChild(name);
 
       const badge = new Graphics();

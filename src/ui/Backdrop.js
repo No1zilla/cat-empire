@@ -7,7 +7,7 @@ let sprite = null;
 let world = 1;
 
 export function paintBackdrop() {
-  const texture = world >= 2 ? getArt('bg_dunes') : getArt('bg_court') || getArt('bg_meadow');
+  const texture = world >= 2 ? getArt('bg_dunes') : getArt('bg_court');
   if (!sprite || sprite.destroyed || !texture) return;
   sprite.texture = texture;
   sprite.scale.set(Math.max(CONFIG.GAME_WIDTH / texture.width, CONFIG.GAME_HEIGHT / texture.height));
