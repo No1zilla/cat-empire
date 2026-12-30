@@ -1,4 +1,5 @@
 /** Турнир недели, прайд и друзья. */
+import { completeMissions } from '../game/missions.js';
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { Panel, label, button, card, row, icon, UI, CONTENT_W } from './kit.js';
 import { socialApi } from '../api/social.js';
@@ -37,6 +38,7 @@ export class SocialModal extends Panel {
     const week = vault.weekScore();
     if (week.score > 0) await socialApi.score(week.id, week.score);
     ctx.data = await socialApi.state();
+    if (ctx.data?.pride) completeMissions('pride');
     ctx.loading = false;
     this.refresh();
   }
@@ -261,7 +263,7 @@ function renderOwnPride(content, panel, ctx) {
       box.addChild(button(174, 9, 92, 36, m.gifted ? '✓ Подарен' : 'Подарить', UI.pink, () => act(
         panel,
         socialApi.gift(m.id),
-        () => panel.toast('Подарок отправлен')
+        () => { completeMissions('gift'); panel.toast('Подарок отправлен'); }
       ), { disabled: m.gifted, size: 12 }));
       box.addChild(button(272, 9, 86, 36, 'В гости', UI.blue, async () => {
         const res = await socialApi.empire(m.id);
@@ -365,7 +367,10 @@ function renderFriends(content, panel, ctx) {
       const res = await socialApi.friendGift(picked.ids);
       if (!res) panel.toast('Нет связи с сервером');
       else panel.toast(res.ok ? `Подарков отправлено: ${res.count}` : 'Сегодня уже дарил');
-      if (res?.ok) eventTracker.track('friend_gift_sent', { count: res.count });
+      if (res?.ok) {
+        completeMissions('gift');
+        eventTracker.track('friend_gift_sent', { count: res.count });
+      }
     });
     add('trophy', 'Топ друзей', 'кто из друзей дальше ушёл', 'Открыть', async () => {
       const res = await platform.showFriendsTop(game.maxCatLevel);

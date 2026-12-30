@@ -109,6 +109,8 @@ async function initDB() {
       unanswered INTEGER NOT NULL DEFAULT 0,
       total      INTEGER NOT NULL DEFAULT 0
     );
+    ALTER TABLE reminders ADD COLUMN IF NOT EXISTS piggy_full BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE reminders ADD COLUMN IF NOT EXISTS offline_hours INTEGER NOT NULL DEFAULT 8;
     CREATE TABLE IF NOT EXISTS tournament_claims (
       week     INTEGER NOT NULL,
       user_key TEXT NOT NULL,

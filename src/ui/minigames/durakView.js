@@ -1,4 +1,5 @@
 /** Дурак против бота. */
+import { completeMissions } from '../../game/missions.js';
 import { el, button, cardFace, cardBack, catArt, loadSession, saveSession } from './shell.js';
 import { apply, botMove, deal, legal, rankOf, suitOf, turn } from '../../game/minigames/durak.js';
 import { vault } from '../../game/Vault.js';
@@ -42,6 +43,7 @@ export function openDurak(shell) {
         heading = 'Победа!';
         text = shell.reward(PRIZES.durak);
         shell.track('minigame_win', { game: 'durak' });
+        completeMissions('durak');
       } else if (winner === 'draw') {
         heading = 'Ничья';
         text = shell.reward(PRIZES.durakDraw);

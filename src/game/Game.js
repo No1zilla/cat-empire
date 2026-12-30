@@ -1,3 +1,4 @@
+import { checkProgressMissions, completeMissions } from './missions.js';
 import { Container, Text, TextStyle } from 'pixi.js';
 import { CONFIG, gameContainerOffsetX } from '../config.js';
 import { BALANCE } from '../config/balance.js';
@@ -367,6 +368,7 @@ export class Game {
         );
       } catch (e) {}
       this._saveToLocalStorage();
+      checkProgressMissions({ maxLevel: Math.max(newLevel, this.maxCatLevel), merges: this.economy?.totalMerges });
 
       if (newLevel > this.maxCatLevel) {
         this.maxCatLevel = newLevel;
@@ -489,6 +491,7 @@ export class Game {
       if (this._bootHooksRan) return;
       this._bootHooksRan = true;
       if (this.hud) this.hud.showMenuOverlay();
+      checkProgressMissions({ maxLevel: this.maxCatLevel, merges: this.economy?.totalMerges });
 
       const chromeRevealed = shouldRevealMidgameChrome({
         maxCatLevel: this.maxCatLevel,
@@ -669,6 +672,12 @@ export class Game {
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
+    // Уходя, сообщаем серверу свежие поводы: копилка могла наполниться за эту игру.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && getPlatform().id === 'vk' && vault.data.notify === 'on') {
+        socialApi.reminders(true, this._reminderReasons());
+      }
+    });
     window.addEventListener('pagehide', () => {
       if (!this.economy) return;
       syncManager.flushImmediate(this._getStateSnapshot());
@@ -786,6 +795,7 @@ export class Game {
       if (reward && reward.catLevel) {
         this._spawnRewardCat(reward.catLevel);
       }
+      if (reward?.streak >= 7) completeMissions('streak7');
       this._saveToLocalStorage();
     }, () => {
       finish();
@@ -979,15 +989,19 @@ export class Game {
   async enableReminders() {
     const res = await getPlatform().allowNotifications();
     vault.setNotify(res.success ? 'on' : 'asked');
-    if (res.success) await socialApi.reminders(true);
+    if (res.success) await socialApi.reminders(true, this._reminderReasons());
     return res.success;
+  }
+
+  _reminderReasons() {
+    return { piggyFull: vault.piggyFull, offlineHours: vault.has('offline') ? 24 : 8 };
   }
 
   /** Разрешившим — отметка «игрок заходил»; остальных один раз спрашиваем со второго дня. */
   _remindersHeartbeat() {
     const back = vault.returning();
     if (getPlatform().id !== 'vk') return;
-    if (vault.data.notify === 'on') socialApi.reminders(true);
+    if (vault.data.notify === 'on') socialApi.reminders(true, this._reminderReasons());
     else if (back && !vault.data.notify) this.enableReminders();
   }
 

@@ -42,7 +42,8 @@ export const socialApi = {
   claimGifts: () => request('/gifts/claim', {}),
   friendGift: (to) => request('/friends/gift', { to }),
   say: (phrase) => request('/chat', { phrase }),
-  reminders: (enabled) => request('/reminders', { enabled }),
+  reminders: (enabled, extra = {}) => request('/reminders', { ...extra, enabled }),
+  missions: (ids) => request('/missions', { ids }),
   claimReward: () => request('/reward/claim', {})
 };
 

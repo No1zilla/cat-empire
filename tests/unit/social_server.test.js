@@ -1,7 +1,9 @@
 import assert from 'node:assert';
 import { createSocialService } from '../../server/src/services/socialService.js';
 import * as server from '../../server/src/utils/social.js';
-import { due, sendReminders, GIFT_TEXT } from '../../server/src/services/reminders.js';
+import { due, sendReminders, GIFT_TEXT, TEXTS, OFFLINE_TEXTS, PIGGY_TEXTS, cupText } from '../../server/src/services/reminders.js';
+import { missionIds, reportMissions } from '../../server/src/services/missions.js';
+import { earnedByProgress } from '../../src/game/missions.js';
 import { PRIDE_FIRST, PRIDE_SECOND, PRIDE_COLORS, CHAT_PHRASES } from '../../src/config/social.js';
 import { weekId } from '../../src/config/week.js';
 
@@ -124,6 +126,24 @@ export async function runSocialServerTests() {
   assert.strictEqual(due([row({ seenAt: noon - 3600000 })], noon).length, 0);
   assert.strictEqual(due([row({ sentAt: noon - 30 * 3600000 })], noon).length, 0, 'Обычное — раз в двое суток');
   assert.strictEqual(due([row({ sentAt: noon - 30 * 3600000, gifts: 1 })], noon)[0].message, GIFT_TEXT);
+  // Поводы: казна полна, копилка, конец турнира.
+  assert.strictEqual(due([row()], noon)[0].message, OFFLINE_TEXTS[0]);
+  assert.strictEqual(due([row({ offlineHours: 24, seenAt: noon - 22 * 3600000 })], noon)[0].message, TEXTS[0], 'У «Ночного дозора» казна копит сутки');
+  assert.strictEqual(due([row({ sentAt: noon - 25 * 3600000 })], noon).length, 0, 'Об одной отлучке — один раз');
+  assert.strictEqual(due([row({ piggyFull: true })], noon)[0].message, PIGGY_TEXTS[0]);
+  const sunday = server.weekStart(server.weekId(noon)) + server.WEEK_MS - 12 * 3600000;
+  const late = row({ seenAt: sunday - 7 * 3600000, rank: 4, score: 50 });
+  assert.strictEqual(due([late], sunday)[0].message, cupText(4));
+
+  // Миссии: только заведённые номера, повтор от VK — тоже успех, Telegram не трогаем.
+  const ids = missionIds('cat4:4, first_merge:3,bad:1,cat7:x');
+  assert.deepStrictEqual(ids, { cat4: 4, first_merge: 3 });
+  const answers = [{ response: 1 }, { error: { error_code: 1251 } }];
+  const vk = async () => ({ json: async () => answers.shift() });
+  assert.deepStrictEqual((await reportMissions('1', ['first_merge', 'cat4', 'cat7', '__proto__'], { serviceKey: 'k', ids, fetchImpl: vk })).done, ['first_merge', 'cat4']);
+  assert.deepStrictEqual((await reportMissions('tg:1', ['cat4'], { serviceKey: 'k', ids, fetchImpl: vk })).done, []);
+  assert.deepStrictEqual(earnedByProgress({ maxLevel: 7, merges: 120 }), ['first_merge', 'merges100', 'cat4', 'cat7']);
+
   const marked = [];
   const repo = { reminderRows: async () => [row(), row({ key: '2' })], markReminded: async (keys) => marked.push(...keys) };
   const ok = async () => ({ json: async () => ({ response: [] }) });

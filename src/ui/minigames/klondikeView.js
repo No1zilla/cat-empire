@@ -1,4 +1,5 @@
 /** Косынка: правила и решатель из приложения solitaire, свой только вид. */
+import { completeMissions } from '../../game/missions.js';
 import { el, button, cardFace, cardBack, loadSession, saveSession } from './shell.js';
 import { apply, bestTarget, deal, rankOf, score, suitOf } from '../../game/minigames/patience/engine.js';
 import { moves, solve, winnableSeed } from '../../game/minigames/patience/solver.js';
@@ -61,6 +62,7 @@ export function openKlondike(shell) {
       session.won = true;
       const got = shell.reward(PRIZES.klondike);
       shell.track('minigame_win', { game: 'klondike' });
+      completeMissions('klondike');
       save();
       render();
       shell.sheet('Пасьянс сошёлся!', got, [

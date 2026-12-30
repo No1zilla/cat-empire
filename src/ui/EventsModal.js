@@ -1,4 +1,5 @@
 /** Царский пропуск и колесо удачи. */
+import { completeMissions } from '../game/missions.js';
 import { Container, Graphics } from 'pixi.js';
 import { Panel, label, button, card, row, icon, UI, CONTENT_W } from './kit.js';
 import { PASS_TIERS, XP_PER_TIER, tierForXp, seasonDaysLeft } from '../config/season.js';
@@ -184,6 +185,7 @@ function renderWheel(content, panel, ctx) {
     ctx.spinning = true;
     vault.useWheel(paid);
     const index = spinWheel();
+    completeMissions('wheel');
     const step = (Math.PI * 2) / WHEEL.length;
     const from = ctx.angle % (Math.PI * 2);
     const target = Math.PI * 2 * 5 - index * step;

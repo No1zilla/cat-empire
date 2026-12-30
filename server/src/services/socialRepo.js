@@ -133,18 +133,22 @@ export function createSocialRepo(pool) {
       const row = await one('SELECT MAX(created_at) AS at FROM pride_messages WHERE user_key = $1', [key]);
       return row && row.at ? Number(row.at) : 0;
     },
-    async setReminder(key, enabled, now) {
+    async setReminder(key, enabled, now, { piggyFull, offlineHours }) {
       await q(
-        `INSERT INTO reminders (user_key, enabled, seen_at) VALUES ($1, $2, $3)
-         ON CONFLICT (user_key) DO UPDATE SET enabled = $2, seen_at = $3, unanswered = 0`,
-        [key, enabled, now]
+        `INSERT INTO reminders (user_key, enabled, seen_at, piggy_full, offline_hours) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (user_key) DO UPDATE
+         SET enabled = $2, seen_at = $3, piggy_full = $4, offline_hours = $5, unanswered = 0`,
+        [key, enabled, now, piggyFull, offlineHours]
       );
     },
-    async reminderRows() {
+    async reminderRows(week) {
       const { rows } = await q(
         `SELECT r.user_key AS key, r.seen_at AS "seenAt", r.sent_at AS "sentAt", r.unanswered, r.total,
+                r.piggy_full AS "piggyFull", r.offline_hours AS "offlineHours", t.rank, t.score,
                 (SELECT COUNT(*) FROM pride_gifts g WHERE g.to_key = r.user_key AND NOT g.claimed)::int AS gifts
-         FROM reminders r WHERE r.enabled AND r.unanswered < 3 AND r.user_key NOT LIKE '%:%'`
+         FROM reminders r LEFT JOIN (${SCORED}) t ON t.key = r.user_key
+         WHERE r.enabled AND r.unanswered < 3 AND r.user_key NOT LIKE '%:%'`,
+        [week]
       );
       return rows.map((r) => ({ ...r, seenAt: Number(r.seenAt), sentAt: Number(r.sentAt) }));
     },

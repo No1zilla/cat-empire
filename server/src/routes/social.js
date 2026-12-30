@@ -5,6 +5,7 @@ import { playerKey } from '../utils/playerKey.js';
 import { GUEST_VK_ID } from '../middleware/vkAuth.js';
 import { createSocialService } from '../services/socialService.js';
 import { createSocialRepo } from '../services/socialRepo.js';
+import { missionIds, reportMissions } from '../services/missions.js';
 
 const router = Router();
 const service = createSocialService(createSocialRepo(pool));
@@ -35,6 +36,10 @@ router.post('/gift', handle((key, req) => service.sendGift(key, req.body || {}))
 router.post('/friends/gift', handle((key, req) => service.sendFriendGifts(key, req.body || {})));
 router.post('/chat', handle((key, req) => service.say(key, req.body || {})));
 router.post('/reminders', handle((key, req) => service.reminders(key, req.body || {})));
+router.post('/missions', handle((key, req) => reportMissions(key, req.body?.ids, {
+  serviceKey: process.env.VK_SERVICE_KEY,
+  ids: missionIds(process.env.VK_MISSIONS)
+})));
 router.post('/gifts/claim', handle((key) => service.claimGifts(key)));
 router.post('/reward/claim', handle((key) => service.claimReward(key)));
 

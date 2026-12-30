@@ -139,8 +139,10 @@ export function createSocialService(repo) {
     },
 
     /** Игрок разрешил напоминания или зашёл в игру — счётчик безответных обнуляется. */
-    async reminders(key, { enabled }, now = Date.now()) {
-      await repo.setReminder(key, Boolean(enabled), now);
+    async reminders(key, { enabled, piggyFull, offlineHours }, now = Date.now()) {
+      // Поводы для напоминания знает только клиент: полна ли копилка и сколько копится без игрока.
+      const hours = Number(offlineHours) === 24 ? 24 : 8;
+      await repo.setReminder(key, Boolean(enabled), now, { piggyFull: Boolean(piggyFull), offlineHours: hours });
       return { ok: true };
     },
 
