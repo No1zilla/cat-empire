@@ -962,8 +962,7 @@ export class Game {
 
   _applyIncomeBuffs() {
     if (!this.economy) return;
-    this.economy.setMintPercent(empireMeta.mint);
-    this.economy.setIncomeMultiplier(this._wantedMultiplier());
+    this.economy.setBuffs(empireMeta.mint, this._wantedMultiplier());
     if (this.hud) this.hud.update(this.economy.coins, this.economy.gems, this.economy.incomePerSecond);
   }
 

@@ -53,7 +53,12 @@ function renderPass(content, panel, ctx) {
   const pass = vault.season();
   const reached = tierForXp(pass.xp);
   const ips = ctx.game.economy.incomePerSecond;
-  if (ctx.page < 0) ctx.page = Math.floor(Math.min(reached, PASS_TIERS.length - 1) / PER_PAGE);
+  if (ctx.page < 0) {
+    // Открываем там, где есть что забрать; забирать нечего — там, где игрок сейчас.
+    const waiting = PASS_TIERS.findIndex((t) => t.tier <= reached
+      && ((t.free && !pass.free.includes(t.tier)) || (pass.premium && t.paid && !pass.paid.includes(t.tier))));
+    ctx.page = Math.floor((waiting >= 0 ? waiting : Math.min(reached, PASS_TIERS.length - 1)) / PER_PAGE);
+  }
 
   const head = label(`Уровень ${reached} из ${PASS_TIERS.length} · осталось дней: ${seasonDaysLeft(pass.until)}`, { size: 13 });
   content.addChild(head);

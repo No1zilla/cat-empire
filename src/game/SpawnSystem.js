@@ -19,6 +19,7 @@ export class SpawnSystem extends Container {
     this.economy = economy;
     this.onCoinSpend = onCoinSpend || (() => {});
     this.dragSystem = null;
+    this.label = 'Кнопка «Купить»';
     this._btnText = null;
     this._warningText = null;
 

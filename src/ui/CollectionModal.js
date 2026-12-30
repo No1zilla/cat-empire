@@ -73,6 +73,7 @@ export class CollectionModal extends Panel {
     income.position.set(TILE_W - 9, h - 47);
     box.addChild(income);
 
+    box.label = `Плитка кота ${level}`;
     box.eventMode = 'static';
     box.cursor = 'pointer';
     box.interactiveChildren = false;

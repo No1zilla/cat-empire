@@ -139,6 +139,7 @@ export class CatDeck extends Container {
 
       const cardGroup = new Container();
       cardGroup.position.set(x, y);
+      cardGroup.label = `Карточка кота ${level}`;
       cardGroup.eventMode = 'static';
       cardGroup.cursor = isUnlocked ? 'pointer' : 'default';
       cardGroup.interactiveChildren = false;
@@ -192,6 +193,7 @@ export class CatDeck extends Container {
     leftBtn.roundRect(12, arrowY, btnSize, btnSize, 8);
     leftBtn.fill({ color: 0x4b3790, alpha: 0.98 });
     leftBtn.stroke({ color: 0xf0b843, width: 1.5 });
+    leftBtn.label = 'Котопедия: влево';
     leftBtn.eventMode = 'static';
     leftBtn.cursor = 'pointer';
     leftBtn.hitArea = new Rectangle(12, arrowY, btnSize, btnSize);
@@ -207,6 +209,7 @@ export class CatDeck extends Container {
     rightBtn.roundRect(W - 40, arrowY, btnSize, btnSize, 8);
     rightBtn.fill({ color: 0x4b3790, alpha: 0.98 });
     rightBtn.stroke({ color: 0xf0b843, width: 1.5 });
+    rightBtn.label = 'Котопедия: вправо';
     rightBtn.eventMode = 'static';
     rightBtn.cursor = 'pointer';
     rightBtn.hitArea = new Rectangle(W - 40, arrowY, btnSize, btnSize);

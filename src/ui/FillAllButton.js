@@ -17,6 +17,7 @@ export class FillAllButton extends Container {
     this.economy = economy;
     this.onTriggerFillAll = onTriggerFillAll || (async () => {});
 
+    this.label = 'Кнопка «Заполнить»';
     this._btnText = null;
     this._subContainer = null;
     this._warningText = null;

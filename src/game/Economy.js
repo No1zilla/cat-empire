@@ -76,13 +76,12 @@ export class Economy {
     this.incomePerSecond = Math.floor(totalIncome * (this.incomeMultiplier || 1) * (1 + (this.mintPercent || 0) / 100));
   }
 
-  setMintPercent(percent = 0) {
-    this.mintPercent = Math.max(0, Number(percent) || 0);
-    this._recalcIncome();
-    this._notify();
-  }
-
-  setIncomeMultiplier(multiplier = 1) {
+  /**
+   * Монетный двор и ×2 ставятся вместе, оповещение одно. По отдельности первое оповещение видело
+   * ещё старый множитель, снова звало пересчёт, и покупка ×2 кончалась переполнением стека.
+   */
+  setBuffs(mintPercent = 0, multiplier = 1) {
+    this.mintPercent = Math.max(0, Number(mintPercent) || 0);
     this.incomeMultiplier = Math.max(1, Number(multiplier) || 1);
     this._recalcIncome();
     this._notify();

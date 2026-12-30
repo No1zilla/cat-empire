@@ -25,6 +25,7 @@ export class AutoMergeButton extends Container {
 
     this._bg = null;
     this._btnText = null;
+    this.label = 'Кнопка «Соединить»';
     this._subText = null;
     this._subContainer = null;
     this._warningText = null;

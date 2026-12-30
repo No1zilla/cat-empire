@@ -231,7 +231,8 @@ export class StorageService {
   }
 
   async saveProgress(data) {
-    if (!data) return;
+    // Прогресс стёрт, страница вот-вот перезагрузится: прощальное сохранение вернуло бы старую империю.
+    if (!data || this._wiped) return;
 
     const timestamp = Number(data.updatedAt) || Date.now();
     const starter = isStarterSnapshot(data);
@@ -363,6 +364,7 @@ export class StorageService {
   // Полный гарантийный сброс игрового прогресса в 0 во всех 3 элементах (LocalStorage, VK Storage и Сервер DB)
   async clearAllProgress() {
     console.log('🔄 Сброс всего игрового прогресса в 0...');
+    this._wiped = true;
     const now = Date.now();
 
     // Синхронная немедленная перезапись локального кэша каноничными чистыми значениями (100 монет, 10 гемов)

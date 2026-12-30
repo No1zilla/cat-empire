@@ -123,6 +123,7 @@ export class HUD extends Container {
     this._repositionGemContent();
 
     const gemHit = new Container();
+    gemHit.label = 'Рубины в шапке';
     gemHit.eventMode = 'static';
     gemHit.cursor = 'pointer';
     gemHit.hitArea = new Rectangle(cap2X, capY, cap2W, capH);
@@ -186,6 +187,7 @@ export class HUD extends Container {
     burger.position.set(menuBtnW / 2 - 12, capH / 2 - 12);
     menuBtnContainer.addChild(burger);
 
+    menuBtnContainer.label = 'Меню';
     menuBtnContainer.eventMode = 'static';
     menuBtnContainer.cursor = 'pointer';
     menuBtnContainer.hitArea = new Rectangle(0, 0, menuBtnW, capH);

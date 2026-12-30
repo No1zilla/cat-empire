@@ -46,6 +46,12 @@ export async function runProgressResetTests() {
 
   const previousLs = global.localStorage;
   global.localStorage = new LocalStorageMock();
+  // Прощальное сохранение при перезагрузке приходит уже после сброса и не должно вернуть старую империю.
+  const wiped = new StorageService();
+  await wiped.clearAllProgress();
+  await wiped.saveProgress({ coins: 154000, gems: 240, maxCatLevel: 9, totalCatsBought: 900, totalMerges: 800, gridState: [], updatedAt: Date.now() });
+  assert.strictEqual(localStorage.getItem('cat_empire_last_max_level'), '1', 'Сброс стирает прогресс насовсем');
+
   localStorage.setItem('cat_empire_is_reset', '1');
 
   const storage = new StorageService();

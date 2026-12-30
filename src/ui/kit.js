@@ -210,6 +210,7 @@ function ribbon(title, w) {
 /** Круглая кнопка закрытия с нарисованным крестиком. */
 export function closeButton(x, y, onTap) {
   const btn = UIUtils.createButton(x, y, 38, 38, '', UI.pink, onTap);
+  btn.label = 'Крестик'; // имя для tests/ui: на кнопке нет текста
   const cross = UIIcons.cross(24);
   cross.position.set(7, 6);
   btn.addChild(cross);

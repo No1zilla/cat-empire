@@ -30,3 +30,6 @@ snapshots/diffs/
 
 # отчёты с данными игроков
 analytics/out/
+
+# отчёт проверок интерфейса со снимками
+tests/ui/out/
