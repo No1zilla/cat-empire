@@ -1,8 +1,18 @@
-import { Graphics, Container, Text, TextStyle } from 'pixi.js';
+import { Graphics, Container, Text, TextStyle, GraphicsContext } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import { getPlatform } from '../platform/index.js';
 
 // Система управления перетаскиванием (Drag-and-Drop) и Тапом (Tap to Move / Tap to Merge)
+const sparks = [];
+function sparkContext(kind) {
+  if (!sparks[kind]) {
+    sparks[kind] = kind === 0
+      ? new GraphicsContext().star(0, 0, 4, 6, 3).fill({ color: 0xffd700, alpha: 0.9 })
+      : new GraphicsContext().circle(0, 0, 3).fill({ color: 0x00f2fe, alpha: 0.9 });
+  }
+  return sparks[kind];
+}
+
 export class DragSystem {
   constructor(app, grid, mergeEngine, onStateChange) {
     this.app = app;
@@ -334,21 +344,14 @@ export class DragSystem {
     const particleContainer = new Container();
     this.grid.addChild(particleContainer);
 
-    const particleCount = 18;
+    const particleCount = 12;
     const particles = [];
 
     for (let i = 0; i < particleCount; i++) {
-      const p = new Graphics();
+      // Форма искр общая: рисуется один раз, а не 18 раз на каждое слияние.
+      const p = new Graphics(sparkContext(i % 2));
       const angle = (Math.PI * 2 * i) / particleCount + (Math.random() - 0.5) * 0.4;
       const speed = Math.random() * 3.5 + 2.0;
-
-      if (i % 2 === 0) {
-        p.star(0, 0, 4, 6, 3);
-        p.fill({ color: 0xffd700, alpha: 0.9 });
-      } else {
-        p.circle(0, 0, 3);
-        p.fill({ color: 0x00f2fe, alpha: 0.9 });
-      }
 
       p.position.set(centerX, centerY);
 

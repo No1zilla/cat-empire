@@ -169,6 +169,10 @@ async function initApp() {
   const platform = getPlatform();
   let userInfo = null;
 
+  // Картинки качаются параллельно с входом в VK: им не нужны ни профиль, ни холст.
+  const art = withTimeout(loadArt(), 15000, 'art timeout').catch(() => {});
+  const cats = loadCatTextures().catch(() => {});
+
   updateSplashProgress(15, 'Подключаемся к платформе...');
   try {
     platform.onInsets = (next) => {
@@ -261,9 +265,8 @@ async function initApp() {
     : 'Тест Игрок';
 
   updateSplashProgress(90, 'Загружаем текстуры котиков...');
-  const art = withTimeout(loadArt(), 8000, 'art timeout').catch(() => {});
   try {
-    await withTimeout(loadCatTextures(), 12000, 'cat textures timeout');
+    await withTimeout(cats, 12000, 'cat textures timeout');
   } catch (e) {
     console.warn('⚠️ Спрайты ещё грузятся, поле обновится когда PNG доедут:', e && e.message);
   }

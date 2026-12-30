@@ -1,3 +1,4 @@
+import { addButtonArt, TEXT_SHIFT } from '../utils/art.js';
 import { Container, Graphics, Text, TextStyle, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import { AdModal } from './AdModal.js';
@@ -40,6 +41,7 @@ export class AutoMergeButton extends Container {
   }
 
   _draw() {
+    this._labelKey = null;
     this.removeChildren();
 
     const btnWidth = ACTION_BTN_W;
@@ -69,7 +71,7 @@ export class AutoMergeButton extends Container {
     shine.fill({ color: 0xffffff, alpha: 0.22 });
     this._innerContainer.addChild(shine);
 
-    // 4. Текст кнопки "⚡ Соединить"
+    // 4. Текст кнопки "Соединить"
     const titleStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
       fontSize: 13,
@@ -79,9 +81,9 @@ export class AutoMergeButton extends Container {
       dropShadow: { color: '#000000', alpha: 0.5, blur: 3, distance: 1 }
     });
 
-    this._btnText = new Text({ text: '⚡ Соединить', style: titleStyle });
+    this._btnText = new Text({ text: 'Соединить', style: titleStyle });
     this._btnText.anchor.set(0.5, 0);
-    this._btnText.position.set(btnWidth / 2, 6);
+    this._btnText.position.set(btnWidth / 2 + TEXT_SHIFT, 6);
     this._innerContainer.addChild(this._btnText);
 
     // 5. Подтекст «5» + рубин, без голубого 💎
@@ -109,9 +111,10 @@ export class AutoMergeButton extends Container {
 
     const totalSubWidth = this._subText.width + gap + (gemSize * 2);
     this._subContainer.pivot.set(totalSubWidth / 2, 0);
-    this._subContainer.position.set(btnWidth / 2, 33);
+    this._subContainer.position.set(btnWidth / 2 + TEXT_SHIFT, 33);
     this._innerContainer.addChild(this._subContainer);
 
+    addButtonArt(this._innerContainer, 'icon_bolt');
     this.updateLabel();
 
     this.eventMode = 'static';
@@ -208,7 +211,10 @@ export class AutoMergeButton extends Container {
     if (!this._subContainer) return;
     const btnWidth = ACTION_BTN_W;
     const owned = vault.has('auto');
-    const hasEnoughGems = owned || (this.economy && this.economy.gems >= 5);
+    const hasEnoughGems = Boolean(owned || (this.economy && this.economy.gems >= 5));
+    const key = `${owned}|${hasEnoughGems}`;
+    if (this._labelKey === key) return;
+    this._labelKey = key;
 
     this._subContainer.removeChildren().forEach((c) => c.destroy({ children: true }));
 
@@ -222,9 +228,9 @@ export class AutoMergeButton extends Container {
 
     if (hasEnoughGems) {
       if (this._btnText) {
-        this._btnText.text = '⚡ Соединить';
+        this._btnText.text = 'Соединить';
         this._btnText.style.fontSize = 13;
-        this._btnText.position.set(btnWidth / 2, 6);
+        this._btnText.position.set(btnWidth / 2 + TEXT_SHIFT, 6);
       }
       this._paintBg(0x8e44ad, 0x6c3483, 0.6);
 
@@ -243,7 +249,7 @@ export class AutoMergeButton extends Container {
 
       const totalSubWidth = owned ? textObj.width : textObj.width + gap + (gemSize * 2);
       this._subContainer.pivot.set(totalSubWidth / 2, 0);
-      this._subContainer.position.set(btnWidth / 2, 33);
+      this._subContainer.position.set(btnWidth / 2 + TEXT_SHIFT, 33);
     } else {
       if (this._btnText) {
         this._btnText.text = '';
@@ -273,7 +279,7 @@ export class AutoMergeButton extends Container {
 
       const totalWidth = titleObj.width + (gemSize * 2);
       this._subContainer.pivot.set(totalWidth / 2, 0);
-      this._subContainer.position.set(btnWidth / 2, 25);
+      this._subContainer.position.set(btnWidth / 2 + TEXT_SHIFT, 25);
     }
   }
 

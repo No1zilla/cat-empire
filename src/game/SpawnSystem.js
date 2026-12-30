@@ -1,3 +1,4 @@
+import { addButtonArt, TEXT_SHIFT } from '../utils/art.js';
 import { Container, Graphics, Text, TextStyle, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import UIIcons from '../utils/UIIcons.js';
@@ -33,7 +34,9 @@ export class SpawnSystem extends Container {
     const cost = this.economy ? this.economy.getCatCost() : 10;
     const formattedCost = UIUtils.formatNumber(cost);
 
-    if (this._subText) {
+    // Зовут раз в секунду и на каждое слияние: пересобираем, только если цена другая.
+    if (this._subText && this._labelKey !== formattedCost) {
+      this._labelKey = formattedCost;
       this._subText.removeChildren().forEach((c) => c.destroy({ children: true }));
       this._subText.text = `${formattedCost} `;
 
@@ -45,13 +48,14 @@ export class SpawnSystem extends Container {
       const totalWidth = textWidth + coinWidth;
 
       this._subText.anchor.set(0, 0.5);
-      this._subText.position.set(Math.floor((ACTION_BTN_W - totalWidth) / 2), 33);
+      this._subText.position.set(Math.floor((ACTION_BTN_W - totalWidth) / 2) + TEXT_SHIFT, 33);
       coinIcon.position.set(textWidth + 6, 0);
     }
   }
 
   // Создание кнопки покупки (одна ширина с Заполнить / Соединить)
   _createButton() {
+    this._labelKey = null;
     const btnWidth = ACTION_BTN_W;
     const btnHeight = ACTION_BTN_H;
 
@@ -82,9 +86,14 @@ export class SpawnSystem extends Container {
     this._btnText = new Text({ text: 'Купить', style: titleStyle });
     this._btnText.anchor.set(0.5, 0);
     this._innerContainer.addChild(this._btnText);
-    this._btnIcon = UIIcons.paw(15, 0xffffff);
-    this._innerContainer.addChild(this._btnIcon);
-    UIIcons.centerIconLabel(this._btnIcon, this._btnText, btnWidth / 2, 6);
+    this._btnIcon = addButtonArt(this._innerContainer, 'icon_basket');
+    if (this._btnIcon) {
+      this._btnText.position.set(btnWidth / 2 + TEXT_SHIFT, 6);
+    } else {
+      this._btnIcon = UIIcons.paw(15, 0xffffff);
+      this._innerContainer.addChild(this._btnIcon);
+      UIIcons.centerIconLabel(this._btnIcon, this._btnText, btnWidth / 2, 6);
+    }
 
     const subStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',

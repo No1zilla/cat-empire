@@ -19,6 +19,16 @@ export default defineConfig({
   },
   plugins: [
     {
+      // SDK Telegram стоит в <head> и держит запуск, пока telegram.org не ответит.
+      // Внутри VK он не нужен; при любом другом запуске остаётся как был.
+      name: 'telegram-sdk-outside-vk',
+      transformIndexHtml(html) {
+        if (process.env.PLATFORM === 'telegram') return html;
+        return html.replace(/<script src="(https:\/\/telegram\.org\/[^"]+)"><\/script>/, (_, src) =>
+          `<script>if (!/[?&]vk_app_id=/.test(location.search)) document.write('<script src="${src}"><\\/script>');</script>`);
+      }
+    },
+    {
       name: 'stub-api-on-vite',
       configureServer(server) {
         server.middlewares.use(async (req, res, next) => {

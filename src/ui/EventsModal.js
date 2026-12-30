@@ -69,7 +69,11 @@ function renderPass(content, panel, ctx) {
   hint.position.set(0, 42);
   content.addChild(hint);
 
-  let y = 62;
+  const legend = label('Соединяй котиков и забирай награды. Синие бесплатно, ♛ с пропуском.', { size: 11, wrap: CONTENT_W });
+  legend.position.set(0, 58);
+  content.addChild(legend);
+
+  let y = 62 + legend.height + 6;
   if (!pass.premium) {
     const buy = row({
       art: 'crown',

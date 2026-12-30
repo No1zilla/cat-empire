@@ -1,3 +1,4 @@
+import { addButtonArt, TEXT_SHIFT } from '../utils/art.js';
 import { Container, Graphics, Text, TextStyle, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import { UIUtils } from '../utils/UIUtils.js';
@@ -43,14 +44,18 @@ export class FillAllButton extends Container {
     const { count, cost, fullCost, freeSlotsCount } = this.getFillData();
 
     if (!this._subContainer) return;
+    // Зовут раз в секунду и на каждое слияние: пересобираем, только если числа другие.
+    const key = `${count}|${cost}|${fullCost}|${freeSlotsCount}`;
+    if (this._labelKey === key) return;
+    this._labelKey = key;
     this._subContainer.removeChildren().forEach((c) => c.destroy({ children: true }));
 
     const btnWidth = ACTION_BTN_W;
 
     if (this._btnText) {
-      this._btnText.text = '📦 Заполнить';
+      this._btnText.text = 'Заполнить';
       this._btnText.style.fontSize = 13;
-      this._btnText.position.set(btnWidth / 2, 6);
+      this._btnText.position.set(btnWidth / 2 + TEXT_SHIFT, 6);
     }
     const subStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
@@ -67,7 +72,7 @@ export class FillAllButton extends Container {
       textObj.position.set(0, 0);
       this._subContainer.addChild(textObj);
       this._subContainer.pivot.set(0, 0);
-      this._subContainer.position.set(btnWidth / 2, 33);
+      this._subContainer.position.set(btnWidth / 2 + TEXT_SHIFT, 33);
     } else {
       const shownCount = count > 0 ? count : freeSlotsCount;
       const shownCost = count > 0 ? cost : fullCost;
@@ -86,11 +91,12 @@ export class FillAllButton extends Container {
 
       const totalWidth = text1Obj.width + gap + (coinRadius * 2);
       this._subContainer.pivot.set(totalWidth / 2, 0);
-      this._subContainer.position.set(btnWidth / 2, 33);
+      this._subContainer.position.set(btnWidth / 2 + TEXT_SHIFT, 33);
     }
   }
 
   _draw() {
+    this._labelKey = null;
     this.removeChildren();
 
     const btnWidth = ACTION_BTN_W;
@@ -120,7 +126,7 @@ export class FillAllButton extends Container {
     shine.fill({ color: 0xffffff, alpha: 0.28 });
     this._innerContainer.addChild(shine);
 
-    // 4. Текст кнопки "📦 Заполнить"
+    // 4. Текст кнопки "Заполнить"
     const titleStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
       fontSize: 13,
@@ -130,10 +136,12 @@ export class FillAllButton extends Container {
       dropShadow: { color: '#000000', alpha: 0.5, blur: 3, distance: 1 }
     });
 
-    this._btnText = new Text({ text: '📦 Заполнить', style: titleStyle });
+    this._btnText = new Text({ text: 'Заполнить', style: titleStyle });
     this._btnText.anchor.set(0.5, 0);
-    this._btnText.position.set(btnWidth / 2, 6);
+    this._btnText.position.set(btnWidth / 2 + TEXT_SHIFT, 6);
     this._innerContainer.addChild(this._btnText);
+
+    addButtonArt(this._innerContainer, 'icon_litter');
 
     // 5. Подтекст контейнер
     this._subContainer = new Container();

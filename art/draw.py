@@ -50,7 +50,26 @@ KEYART = ('3D animated movie key art, an adorable emperor kitten with a golden c
           'throne, two tiny happy kittens beside it, magical warm light, confetti sparkles, rich colors, premium mobile game, no text')
 
 
+# Главный экран: подушка под котика, доска поля, двор за полем и значки кнопок.
+BOARD = {
+    'cushion': 'single square plush royal cushion seen straight from above, cream ivory velvet with a soft rounded puffy edge, '
+               'thin golden rope piping around it, gentle dimple in the middle, ' + ICON,
+    'icon_basket': 'round wicker basket holding one cute fluffy white kitten peeking out, ' + ICON,
+    'icon_litter': 'wicker basket overflowing with many cute tiny colorful kittens, ' + ICON,
+    'icon_bolt': 'single fat golden magic lightning bolt with small sparkling stars around it, ' + ICON,
+}
+WOOD = ('top-down view of a smooth polished honey wood tabletop, warm even planks, subtle grain, soft even lighting, '
+        'stylized 3D animated movie texture, flat, no objects, no text')
+COURT = ('magical cat kingdom royal courtyard, bright blue sky with fluffy clouds and a fairytale castle with cat ear towers in the '
+         'upper part, a clean warm sandstone paved plaza with round hedges, flower pots and golden lanterns filling the lower half, '
+         'stylized 3D animated movie background, everything in sharp focus, warm cheerful light, no characters, no text, vertical')
+
+
 def jobs():
+    for name, prompt in BOARD.items():
+        yield name, 512, 512, prompt, 521
+    yield 'wood', 512, 512, WOOD, 77
+    yield 'bg_court', 512, 896, COURT, 12
     for level, who in CATS.items():
         yield f'cat_{level}', 512, 512, f'{who}, {CAT}', 100 + level
     for name, what in ICONS.items():

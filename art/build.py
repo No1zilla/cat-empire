@@ -92,8 +92,8 @@ def main():
     os.makedirs(CUT, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
     cats = [f'cat_{i}' for i in range(1, 16)]
-    icons = [f'icon_{n}' for n in ('coin', 'chest', 'piggy', 'gift', 'crown', 'clan', 'trophy')]
-    cut(cats + icons)
+    icons = [f'icon_{n}' for n in ('coin', 'chest', 'piggy', 'gift', 'crown', 'clan', 'trophy', 'basket', 'litter', 'bolt')]
+    cut(cats + icons + ['cushion'])
     missing = []
     for name in cats + icons:
         src = os.path.join(CUT, name + '.png')
@@ -101,9 +101,14 @@ def main():
             missing.append(name)
             continue
         save(square(Image.open(src).convert('RGBA'), 384 if name in cats else 192), name)
+    cushion = os.path.join(CUT, 'cushion.png')
+    if os.path.exists(cushion):
+        # Подушка тянется на всю ячейку, без полей.
+        img = Image.open(cushion).convert('RGBA')
+        save(img.crop(img.getchannel('A').point(lambda a: 255 if a > 12 else 0).getbbox()).resize((192, 192), Image.LANCZOS), 'cushion')
     save(ruby(), 'icon_ruby')
     save(cards(), 'icon_cards')
-    for name, quality in (('bg_meadow', 80), ('bg_dunes', 80), ('keyart', 84)):
+    for name, quality in (('bg_meadow', 80), ('bg_dunes', 80), ('bg_court', 82), ('wood', 80), ('keyart', 84)):
         src = os.path.join(RAW, name + '.png')
         if not os.path.exists(src):
             missing.append(name)

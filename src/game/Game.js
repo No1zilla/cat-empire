@@ -687,46 +687,63 @@ export class Game {
   _startFloatingIncomePopups() {
     if (this._floatingInterval) clearInterval(this._floatingInterval);
 
+    // По одной подписи на ячейку на всю игру: новая картинка текста для каждого кота
+    // раз в секунду подвешивала кадр, особенно во время слияний.
+    const style = new TextStyle({
+      fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
+      fontSize: 12,
+      fontWeight: 'bold',
+      fill: '#ffe27a',
+      stroke: { color: '#4a2408', width: 3, join: 'round' }
+    });
+    const popups = [];
+    const duration = 750;
+    let start = 0;
+    let frame = 0;
+
+    const anim = () => {
+      const p = (performance.now() - start) / duration;
+      for (const popup of popups) {
+        if (!popup || popup.destroyed || !popup.visible) continue;
+        if (p < 1) {
+          popup.y = popup.baseY - p * 24;
+          popup.alpha = 1 - p;
+        } else {
+          popup.visible = false;
+        }
+      }
+      if (p < 1) frame = requestAnimationFrame(anim);
+    };
+
     this._floatingInterval = setInterval(() => {
-      // В фоновой вкладке кадры стоят, а таймер идёт: подписи копились бы тысячами и вешали игру по возвращении.
+      // В фоновой вкладке кадры стоят, а таймер идёт.
       if (!this.grid || !this.grid.slots || document.hidden) return;
 
       this.grid.slots.forEach((cat, slotIndex) => {
-        if (cat && cat.level) {
-          const income = Math.pow(2, cat.level - 1);
-          const pos = this.grid.getSlotPosition(slotIndex);
-
-          const popupStyle = new TextStyle({
-            fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-            fontSize: 12,
-            fontWeight: 'bold',
-            fill: '#2ecc71',
-            dropShadow: { color: '#000000', alpha: 0.6, blur: 2, distance: 1 }
-          });
-
-          const popup = new Text({ text: `+${income}`, style: popupStyle });
-          popup.anchor.set(0.5, 0.5);
-          popup.position.set(pos.x + 36, pos.y - 2);
-          this.grid.addChild(popup);
-
-          const start = performance.now();
-          const duration = 750;
-
-          const anim = () => {
-            const elapsed = performance.now() - start;
-            if (elapsed < duration) {
-              const p = elapsed / duration;
-              popup.y = (pos.y - 2) - p * 24;
-              popup.alpha = 1.0 - p;
-              requestAnimationFrame(anim);
-            } else {
-              if (popup.parent) popup.parent.removeChild(popup);
-              popup.destroy();
-            }
-          };
-          requestAnimationFrame(anim);
+        let popup = popups[slotIndex];
+        if (!cat || !cat.level) {
+          if (popup && !popup.destroyed) popup.visible = false;
+          return;
         }
+        const pos = this.grid.getSlotPosition(slotIndex);
+        if (!popup || popup.destroyed) {
+          popup = new Text({ text: '', style });
+          popup.anchor.set(0.5, 0.5);
+          popups[slotIndex] = popup;
+        }
+        const label = `+${Math.pow(2, cat.level - 1)}`;
+        if (popup.text !== label) popup.text = label;
+        popup.baseY = pos.y - 2;
+        popup.position.set(pos.x + 36, popup.baseY);
+        popup.alpha = 1;
+        popup.visible = true;
+        // Поверх только что появившихся котов.
+        this.grid.addChild(popup);
       });
+
+      start = performance.now();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(anim);
     }, 1250);
   }
 

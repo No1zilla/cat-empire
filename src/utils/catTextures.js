@@ -50,25 +50,7 @@ export async function loadCatTextures() {
         })
     );
   }
-  jobs.push(
-    tryLoadTexture(publicAsset('assets/ui/pedestal_gold.jpg'))
-      .then((tex) => { uiTextures.pedestal_gold = tex; })
-      .catch(() => {})
-  );
-  jobs.push(
-    tryLoadTexture(publicAsset('assets/ui/logo_cat_empire.jpg'))
-      .then((tex) => { uiTextures.logo = tex; })
-      .catch(() => {})
-  );
-  jobs.push(
-    tryLoadTexture(publicAsset('assets/ui/btn_buy_pink.jpg'))
-      .then((tex) => { uiTextures.btn_buy_pink = tex; })
-      .catch(() => {})
-  );
   await Promise.all(jobs);
-  loadGreenEyesTexture().catch((e) => {
-    console.warn('⚠️ Не удалось предзагрузить green_eyes_gift.jpg:', e);
-  });
 
   console.log('🎨 Текстуры загружены!');
   notifyCatTextures();
@@ -160,11 +142,4 @@ export async function loadGreenEyesTexture() {
 export function getCatTexture(level) {
   if (!textures) return null;
   return textures[Math.min(Math.max(level, 1), 15)] || null;
-}
-
-/**
- * Получить 3D UI текстуры (пьедестал, логотип)
- */
-export function getUITexture(key) {
-  return uiTextures[key] || null;
 }

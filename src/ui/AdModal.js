@@ -5,7 +5,6 @@ import { isAdUserClosed } from '../api/vkAds.js';
 import { getCatTexture } from '../utils/catTextures.js';
 import { UIUtils } from '../utils/UIUtils.js';
 import { eventTracker } from '../analytics/EventTracker.js';
-import { DesktopRewardModal } from './DesktopRewardModal.js';
 import { isDesktopVK } from '../services/PlatformService.js';
 import { storageService } from '../services/StorageService.js';
 import { watchAd } from '../game/rewards.js';
@@ -32,14 +31,14 @@ export function resolveAdMode(platform) {
 }
 
 export class AdModal extends Container {
-  constructor(app, economy, onRewardGranted, rewardGems = 5, customTitle = null, skipInviteFallback = false) {
+  constructor(app, economy, onRewardGranted, rewardGems = 5, customTitle = null, skipShopFallback = false) {
     super();
     this.app = app;
     this.economy = economy;
     this.onRewardGranted = onRewardGranted || (() => {});
     this.rewardGems = rewardGems;
     this.customTitle = customTitle;
-    this.skipInviteFallback = Boolean(skipInviteFallback);
+    this.skipShopFallback = Boolean(skipShopFallback);
     this.adType = customTitle && customTitle.includes('Заполнение')
       ? 'fill_free'
       : (customTitle && customTitle.includes('Бустер')
@@ -129,22 +128,20 @@ export class AdModal extends Container {
     }, 6000);
   }
 
-  _openInviteFallback(reason, extra = {}) {
-    console.log('🎬 Реклама недоступна. Фолбэк: приглашение друзей.', reason);
+  /** Ролика нет — не раздаём рубины за так, а открываем лавку: там они продаются. */
+  _openShopFallback(reason, extra = {}) {
+    console.log('🎬 Реклама недоступна.', reason);
     eventTracker.trackAdFailed(this.adType, reason || 'ads_unavailable', extra);
     const stage = (this.app && this.app.stage)
       ? this.app.stage
       : (this.parent || (window.game && window.game.app ? window.game.app.stage : null));
     this._close();
-    if (this.skipInviteFallback) {
+    if (this.skipShopFallback) {
       if (stage) UIUtils.showToast(stage, 'Идол не видит снов. Зайди с телефона');
       return;
     }
-    if (stage) {
-      const inviteModal = new DesktopRewardModal(this.app, this.economy, this.onRewardGranted, this.rewardGems);
-      inviteModal.zIndex = 9999999;
-      stage.addChild(inviteModal);
-    }
+    window.game?.showRubyShop?.('ad_unavailable', 'rubies');
+    if (stage) UIUtils.showToast(stage, 'Ролика сейчас нет');
   }
 
   async _startPlatformAd() {
@@ -183,7 +180,7 @@ export class AdModal extends Container {
         });
         this._close();
       } else {
-        this._openInviteFallback(
+        this._openShopFallback(
           realAdRes ? realAdRes.reason : 'ads_unavailable',
           {
             format: realAdRes && realAdRes.format ? realAdRes.format : '',
@@ -193,13 +190,8 @@ export class AdModal extends Container {
       }
     } catch (e) {
       console.warn('⚠️ Ошибка нативной рекламы VK:', e);
-      if (isDesktopVK()) {
-        this._openInviteFallback(e && e.message ? e.message : 'native_ad_error');
-        return;
-      }
-      this._drawOverlayShield();
-      this._drawInstantCloseButton();
-      this._startSimulatorVideoPlayer();
+      // Симулятор выдаёт награду, на живой площадке ему не место.
+      this._openShopFallback(e && e.message ? e.message : 'native_ad_error');
     }
   }
 

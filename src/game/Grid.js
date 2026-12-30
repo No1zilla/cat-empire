@@ -1,4 +1,5 @@
-import { Container, Graphics, FillGradient } from 'pixi.js';
+import { getArt } from '../utils/art.js';
+import { Container, Graphics, FillGradient, Sprite } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import { Cat } from './Cat.js';
 
@@ -36,12 +37,34 @@ export class Grid extends Container {
     const tray = new Graphics();
     tray.roundRect(-frame, -frame + 7, size + frame * 2, size + frame * 2, 26).fill({ color: 0x1a0c33, alpha: 0.35 });
     tray.roundRect(-frame, -frame, size + frame * 2, size + frame * 2, 26).fill(gold);
-    tray.roundRect(-3, -3, size + 6, size + 6, 21).fill(0x241752);
+    const wood = getArt('wood');
+    tray.roundRect(-3, -3, size + 6, size + 6, 21).fill(wood ? { texture: wood, color: 0xb9824f, textureSpace: 'local' } : 0x241752);
     this.addChild(tray);
   }
 
   // 25 утопленных ячеек
   _drawCells() {
+    const cushion = getArt('cushion');
+    if (cushion) {
+      const c = CONFIG.CELL_SIZE;
+      const shade = new Graphics();
+      this.addChild(shade);
+      for (let i = 0; i < 25; i++) {
+        const x = CONFIG.GRID_PADDING + (i % 5) * (c + CONFIG.GRID_PADDING);
+        const y = CONFIG.GRID_PADDING + Math.floor(i / 5) * (c + CONFIG.GRID_PADDING);
+        shade.roundRect(x + 2, y + 6, c - 3, c - 3, 18).fill({ color: 0x2b1206, alpha: 0.3 });
+        const pad = new Sprite(cushion);
+        pad.position.set(x - 1, y - 1);
+        pad.width = c + 2;
+        pad.height = c + 2;
+        // Лавандовая: на кремовой белый котик терялся бы.
+        // Шахматка: ряд из двадцати пяти одинаковых подушек выглядит обоями.
+        pad.tint = i % 2 ? 0xc6aef2 : 0xdccbfa;
+        this.addChild(pad);
+      }
+      return;
+    }
+
     const velvet = new FillGradient({ type: 'linear', start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, textureSpace: 'local' });
     velvet.addColorStop(0, 0x3a2a77);
     velvet.addColorStop(1, 0x55409c);
@@ -219,7 +242,9 @@ export class Grid extends Container {
       // Сразу над ячейками (рама и ячейки — два слоя), под котами.
       this.addChildAt(this._pairGlowContainer, Math.min(2, this.children.length));
     }
-    this._pairGlowContainer.removeChildren().forEach((c) => c.destroy());
+    // Рамки создаются один раз и переключаются: метод зовут на каждое добавление и удаление кота.
+    this._pairGlows = this._pairGlows || [];
+    this._pairGlows.forEach((glow) => { if (glow) glow.visible = false; });
 
     const levelCounts = {};
     for (let i = 0; i < 25; i++) {
@@ -240,16 +265,20 @@ export class Grid extends Container {
     for (let i = 0; i < 25; i++) {
       const cat = this.slots[i];
       if (cat && pairLevels.has(cat.level)) {
-        const col = i % 5;
-        const row = Math.floor(i / 5);
-        const cellX = CONFIG.GRID_PADDING + col * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING);
-        const cellY = CONFIG.GRID_PADDING + row * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING);
-
-        const pairGlow = new Graphics();
-        pairGlow.roundRect(cellX - 2, cellY - 2, CONFIG.CELL_SIZE + 4, CONFIG.CELL_SIZE + 4, 18);
-        pairGlow.stroke({ color: 0xffd700, alpha: 0.6, width: 2.0 });
-        pairGlow.fill({ color: 0xffd700, alpha: 0.05 });
-        this._pairGlowContainer.addChild(pairGlow);
+        let pairGlow = this._pairGlows[i];
+        if (!pairGlow) {
+          const col = i % 5;
+          const row = Math.floor(i / 5);
+          const cellX = CONFIG.GRID_PADDING + col * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING);
+          const cellY = CONFIG.GRID_PADDING + row * (CONFIG.CELL_SIZE + CONFIG.GRID_PADDING);
+          pairGlow = new Graphics();
+          pairGlow.roundRect(cellX - 2, cellY - 2, CONFIG.CELL_SIZE + 4, CONFIG.CELL_SIZE + 4, 22);
+          pairGlow.stroke({ color: 0xffb62e, alpha: 0.95, width: 3 });
+          pairGlow.fill({ color: 0xffd86b, alpha: 0.1 });
+          this._pairGlows[i] = pairGlow;
+          this._pairGlowContainer.addChild(pairGlow);
+        }
+        pairGlow.visible = true;
       }
     }
   }

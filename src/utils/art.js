@@ -4,7 +4,8 @@ import { publicAsset } from './publicAsset.js';
 
 export const ART_NAMES = [
   'icon_coin', 'icon_ruby', 'icon_chest', 'icon_piggy', 'icon_gift', 'icon_crown', 'icon_clan', 'icon_trophy', 'icon_cards',
-  'bg_meadow', 'bg_dunes', 'keyart'
+  'bg_meadow', 'bg_dunes', 'keyart',
+  'bg_court', 'wood', 'cushion', 'icon_basket', 'icon_litter', 'icon_bolt'
 ];
 
 const loaded = {};
@@ -22,6 +23,17 @@ export async function loadArt(names = ART_NAMES) {
 
 export function getArt(name) {
   return loaded[name] || null;
+}
+
+/** Значок на кнопке действия: крупный, слева, чуть выступает вверх. Подпись сдвигают на TEXT_SHIFT. */
+export const TEXT_SHIFT = 12;
+export function addButtonArt(parent, name) {
+  const art = artSprite(name, 40);
+  if (art) {
+    art.position.set(19, 20);
+    parent.addChild(art);
+  }
+  return art;
 }
 
 /** Спрайт, вписанный в квадрат size, с якорем в центре. */

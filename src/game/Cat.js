@@ -1,9 +1,17 @@
-import { Container, Sprite, Graphics, Text, TextStyle } from 'pixi.js';
+import { Container, Sprite, Graphics, Text, TextStyle, BitmapText } from 'pixi.js';
 import { CONFIG } from '../config.js';
-import { getCatTexture, getUITexture } from '../utils/catTextures.js';
+import { getCatTexture } from '../utils/catTextures.js';
 import { getCatData, getCatWorldTint } from '../utils/catVisuals.js';
 
 // Класс котика (TASK-015B: Rarity Visual System — Ауры 5+ уровней)
+const LEVEL_STYLE = new TextStyle({
+  fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
+  fontSize: 11,
+  fill: '#ffffff',
+  fontWeight: 'bold',
+  stroke: { color: '#2a1230', width: 2.5, join: 'round' }
+});
+
 export class Cat extends Container {
   constructor(level = 1, slotIndex = 0) {
     super();
@@ -43,10 +51,10 @@ export class Cat extends Container {
     if (texture) {
       const sprite = new Sprite(texture);
       sprite.anchor.set(0.5, 0.5);
-      sprite.width = cardWidth - 1;
-      sprite.height = cardWidth - 1;
+      sprite.width = cardWidth + 4;
+      sprite.height = cardWidth + 4;
       sprite.x = cardWidth / 2;
-      sprite.y = cardHeight / 2 - 2;
+      sprite.y = cardHeight / 2 - 4;
       const tint = getCatWorldTint();
       if (tint && tint !== 0xffffff) sprite.tint = tint;
       mainContainer.addChild(sprite);
@@ -64,19 +72,15 @@ export class Cat extends Container {
     const badgeY = cardHeight - 10;
 
     const badgeBg = new Graphics();
-    badgeBg.circle(badgeX, badgeY, 10);
-    badgeBg.fill(0x241752);
-    badgeBg.stroke({ color: catData.color || 0xffd700, width: 2.5 });
+    // Золотой медальон с камнем цвета редкости.
+    badgeBg.circle(badgeX, badgeY + 1.5, 11.5).fill({ color: 0x2b1206, alpha: 0.35 });
+    badgeBg.circle(badgeX, badgeY, 11.5).fill(0xffd36b);
+    badgeBg.circle(badgeX, badgeY, 9).fill(catData.color || 0x241752);
+    badgeBg.circle(badgeX, badgeY, 9).stroke({ color: 0x8a5410, width: 1 });
     mainContainer.addChild(badgeBg);
 
-    const levelStyle = new TextStyle({
-      fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 11,
-      fill: '#ffffff',
-      fontWeight: 'bold',
-      align: 'center'
-    });
-    const levelText = new Text({ text: String(this.level), style: levelStyle });
+    // BitmapText берёт цифры из общего атласа: новый кот после слияния не загружает новую картинку.
+    const levelText = new BitmapText({ text: String(this.level), style: LEVEL_STYLE });
     levelText.anchor.set(0.5, 0.5);
     levelText.x = badgeX;
     levelText.y = badgeY;
