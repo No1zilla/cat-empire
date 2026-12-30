@@ -1,5 +1,6 @@
 // Константы и конфигурация игры «Империя Котиков» (TASK-015 Visual Glow-Up)
 export const CONFIG = {
+  VERSION: '1.7.0',
   GAME_WIDTH: 410,         // ширина игрового поля в пикселях
   GAME_HEIGHT: 700,        // минимум; на высоком iframe подгоняется под окно
   GRID_SIZE: 5,            // сетка 5x5

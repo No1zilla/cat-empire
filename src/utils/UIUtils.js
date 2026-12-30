@@ -106,6 +106,15 @@ export const UIUtils = {
   /**
    * Подпись валюты в UI: «5 рубинов», «+1 рубин». Без голубого 💎.
    */
+  /** Русское окончание по числу: 1 слияние, 2 слияния, 5 слияний. */
+  plural(amount, one, few, many) {
+    const abs = Math.abs(Math.trunc(Number(amount) || 0));
+    const mod10 = abs % 10;
+    const mod100 = abs % 100;
+    if (mod10 === 1 && mod100 !== 11) return one;
+    return mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20) ? few : many;
+  },
+
   formatRubies(amount, signed = false) {
     const num = Math.trunc(Number(amount) || 0);
     const abs = Math.abs(num);
@@ -272,6 +281,8 @@ export const UIUtils = {
     const label = new Text({ text, style: btnStyle });
     label.anchor.set(0.5);
     label.position.set(width / 2, height / 2);
+    // Длинная подпись не должна вылезать за кнопку.
+    if (label.width > width - 14) label.scale.set((width - 14) / label.width);
     container.addChild(label);
 
     container.eventMode = 'static';

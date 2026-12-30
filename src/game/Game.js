@@ -21,7 +21,7 @@ import { FillAllButton } from '../ui/FillAllButton.js';
 import { quoteFillAll } from './fillAllPurchase.js';
 import { ACTION_BTN_H, ACTION_ROW_MARGIN } from '../ui/actionRowLayout.js';
 import { ActionRow } from '../ui/ActionRow.js';
-import { CAT_DECK_H, catDeckFrame } from '../ui/catDeckLayout.js';
+import { CAT_DECK_COMPACT_H, catDeckFrame } from '../ui/catDeckLayout.js';
 import { whenCatTexturesChange } from '../utils/catTextures.js';
 import { loadBootProgress, shouldSaveOnBoot, starterGrid } from './bootProgress.js';
 import { AdModal } from '../ui/AdModal.js';
@@ -393,7 +393,13 @@ export class Game {
           });
           this.app.stage.addChild(ascension);
         } else {
-          const newCatModal = new NewCatModal(this.app, newLevel, rewardGems, async () => {
+          // «Соединить» открывает несколько уровней разом: одно окно с общей наградой, а не стопка до черноты.
+          let shownGems = rewardGems;
+          this.app.stage.children.filter((c) => c instanceof NewCatModal).forEach((old) => {
+            shownGems += old.rewardGems;
+            old.destroy({ children: true });
+          });
+          const newCatModal = new NewCatModal(this.app, newLevel, shownGems, async () => {
             this._syncToCloud();
             this._afterCatsUnderstood();
           });
@@ -673,7 +679,8 @@ export class Game {
     if (this._floatingInterval) clearInterval(this._floatingInterval);
 
     this._floatingInterval = setInterval(() => {
-      if (!this.grid || !this.grid.slots) return;
+      // В фоновой вкладке кадры стоят, а таймер идёт: подписи копились бы тысячами и вешали игру по возвращении.
+      if (!this.grid || !this.grid.slots || document.hidden) return;
 
       this.grid.slots.forEach((cat, slotIndex) => {
         if (cat && cat.level) {
@@ -825,10 +832,10 @@ export class Game {
         actionBtnH: ACTION_BTN_H,
         liveOpsH: opsH,
         gameHeight: navY,
-        minDeckH: CAT_DECK_H
+        minDeckH: CAT_DECK_COMPACT_H
       });
-      // На коротком экране колода не влезает над панелью — она есть в Котопедии из шапки.
-      this.catDeck.visible = navY - frame.y >= CAT_DECK_H;
+      // Совсем нет места (например, открыт ряд событий) — колода есть в Котопедии из шапки.
+      this.catDeck.visible = navY - frame.y >= CAT_DECK_COMPACT_H;
       this.catDeck.y = frame.y;
       if (typeof this.catDeck.setDeckHeight === 'function') {
         this.catDeck.setDeckHeight(frame.h);

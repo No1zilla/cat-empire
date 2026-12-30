@@ -1,8 +1,8 @@
 /** Косынка: правила и решатель из приложения solitaire, свой только вид. */
 import { el, button, cardFace, cardBack, loadSession, saveSession } from './shell.js';
-import { apply, bestTarget, deal, rankOf, score, suitOf } from '../../../solitaire/src/engine.js';
-import { moves, solve, winnableSeed } from '../../../solitaire/src/solver.js';
-import { klondikeJoker } from '../../../solitaire/src/games/boosters.js';
+import { apply, bestTarget, deal, rankOf, score, suitOf } from '../../game/minigames/patience/engine.js';
+import { moves, solve, winnableSeed } from '../../game/minigames/patience/solver.js';
+import { klondikeJoker } from '../../game/minigames/patience/joker.js';
 import { vault } from '../../game/Vault.js';
 import { FREE_UNDOS, PRICES, PRIZES } from '../../config/minigames.js';
 

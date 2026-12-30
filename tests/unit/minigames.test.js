@@ -2,10 +2,10 @@ import assert from 'node:assert';
 import { apply, beats, botMove, deal, legal, turn } from '../../src/game/minigames/durak.js';
 import { VaultService, mergeVaults } from '../../src/game/Vault.js';
 import { FREE_TICKETS_PER_DAY } from '../../src/config/minigames.js';
-import { mulberry32 } from '../../solitaire/src/rng.js';
-import { deal as deal3, score } from '../../solitaire/src/engine.js';
-import { moves, winnableSeed } from '../../solitaire/src/solver.js';
-import { klondikeJoker } from '../../solitaire/src/games/boosters.js';
+import { mulberry32 } from '../../src/game/minigames/patience/rng.js';
+import { deal as deal3, score } from '../../src/game/minigames/patience/engine.js';
+import { moves, winnableSeed } from '../../src/game/minigames/patience/solver.js';
+import { klondikeJoker } from '../../src/game/minigames/patience/joker.js';
 
 export default async function runMinigamesTests() {
   // Косынка берёт движок из solitaire/: если его там переделают, сломаться должно здесь, а не у игрока.

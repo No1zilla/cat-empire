@@ -10,7 +10,7 @@ export const RUBY_PACKS = [
   { id: 'gems_pack_50', rubies: 50, votes: 4, stars: 200, title: 'Кошель', hint: '+25% рубинов', icon: 'ruby' },
   { id: 'gems_pack_150', rubies: 150, votes: 10, stars: 500, title: 'Ларь', hint: '+50% рубинов', icon: 'chest' },
   { id: 'gems_pack_450', rubies: 450, votes: 25, stars: 1200, title: 'Сокровищница', hint: '+80% · берут чаще', icon: 'chest' },
-  { id: 'gems_pack_1400', rubies: 1400, votes: 65, stars: 3000, title: 'Казна империи', hint: '+115% · самый выгодный', icon: 'chest' }
+  { id: 'gems_pack_1400', rubies: 1400, votes: 65, stars: 3000, title: 'Казна империи', hint: '+115% рубинов', icon: 'chest' }
 ];
 
 const HOUR = 60 * 60 * 1000;

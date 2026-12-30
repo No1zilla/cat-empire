@@ -188,7 +188,7 @@ export class SettingsModal extends Container {
 
     // 8. Описание версии
     const verText = new Text({
-      text: 'Империя Котиков v1.0.0 | ' + PlatformService.platform.toUpperCase(),
+      text: `Империя Котиков v${CONFIG.VERSION} | ` + PlatformService.platform.toUpperCase(),
       style: new TextStyle({ fontFamily: font, fontSize: 11, fill: '#7f8c8d', align: 'center' })
     });
     verText.anchor.set(0.5);

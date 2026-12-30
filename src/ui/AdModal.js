@@ -116,6 +116,17 @@ export class AdModal extends Container {
     hint.y = H / 2 - 24;
     hint.zIndex = 2;
     this.addChild(hint);
+
+    // Площадка может не ответить вовсе: не держим игрока взаперти. Досмотрит позже — награда всё равно придёт.
+    setTimeout(() => {
+      if (this.destroyed) return;
+      const skip = UIUtils.createButton(W / 2 - 70, H / 2 + 34, 140, 40, 'Не ждать', 0x6b5b95, () => {
+        this._hidden = true;
+        this.visible = false;
+      });
+      skip.zIndex = 3;
+      this.addChild(skip);
+    }, 6000);
   }
 
   _openInviteFallback(reason, extra = {}) {
@@ -155,10 +166,15 @@ export class AdModal extends Container {
           this.economy.addGems(this.rewardGems);
           try { await storageService.persistCurrency({ gems: this.economy.gems }); } catch (err) {}
         }
+        const stage = this.app && this.app.stage;
+        const late = this._hidden;
         this._close();
+        if (late && stage) UIUtils.showToast(stage, `+${UIUtils.formatRubies(this.rewardGems)} за ролик`);
         if (typeof this.onRewardGranted === 'function') {
           this.onRewardGranted();
         }
+      } else if (this._hidden) {
+        this._close();
       } else if (realAdRes && isAdUserClosed(realAdRes.reason)) {
         console.log('🎬 Нативная реклама VK закрыта пользователем:', realAdRes);
         eventTracker.trackAdSkipped(this.adType, {

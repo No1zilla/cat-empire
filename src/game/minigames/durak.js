@@ -1,6 +1,6 @@
 // Подкидной дурак вдвоём, колода 36. Карта 0..35: масть = c / 9 (0 ♥, 1 ♦, 2 ♣, 3 ♠), ранг = c % 9 (0 — шестёрка, 8 — туз).
 // Игрок 0 — человек, игрок 1 — бот. Состояние не мутируется.
-import { shuffle } from '../../../solitaire/src/rng.js';
+import { shuffle } from './patience/rng.js';
 
 export const suitOf = (c) => Math.floor(c / 9);
 export const rankOf = (c) => c % 9;

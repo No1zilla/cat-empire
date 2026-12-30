@@ -66,7 +66,9 @@ export class DesktopRewardModal extends Container {
       dropShadow: { color: '#000000', alpha: 0.8, blur: 4, distance: 2 }
     });
 
-    const titleText = new Text({ text: 'Закончились рубины? ', style: titleStyle });
+    // Сюда попадают и по кнопке «+5», когда ролика нет: тогда рубины ещё есть.
+    const out = (this.economy?.gems ?? 0) < 5;
+    const titleText = new Text({ text: out ? 'Закончились рубины? ' : 'Рубины за друга ', style: titleStyle });
     titleText.position.set(0, 0);
 
     const titleGem = UIUtils.createGemIcon(11);

@@ -171,9 +171,9 @@ export class CollectionModal extends Container {
     // 4. Сетка 3x5 золотых карточек
     const cols = 3;
     const slotW = 108;
-    const slotH = this.worldsCleared >= 1 ? 88 : 96;
+    const slotH = this.worldsCleared >= 1 ? 88 : 90;
     const padX = 12;
-    const padY = this.worldsCleared >= 1 ? 6 : 10;
+    const padY = this.worldsCleared >= 1 ? 6 : 8;
     const gridStartX = cardX + (cardW - (cols * slotW + (cols - 1) * padX)) / 2;
     const gridStartY = cardY + (this.worldsCleared >= 1 ? 100 : 70);
 

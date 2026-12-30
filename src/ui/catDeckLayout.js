@@ -1,5 +1,7 @@
 /** Высота колоды: подписи Lvl / доход живут внутри карточки, не режутся по низу. */
 export const CAT_DECK_H = 116;
+/** Низкое окно (VK на компьютере, 700): без заголовка, одни карточки. */
+export const CAT_DECK_COMPACT_H = 88;
 export const CAT_CARD_W = 54;
 export const CAT_CARD_H = 78;
 export const CAT_CARD_Y = 30;
@@ -65,6 +67,7 @@ export function catDeckY(opts = {}) {
 }
 
 export function catDeckCardY(deckH = CAT_DECK_H) {
+  if (Number(deckH) < CAT_DECK_H) return Math.floor((Number(deckH) - CAT_CARD_H) / 2);
   const extra = Math.max(0, (Number(deckH) || CAT_DECK_H) - CAT_DECK_H);
   return CAT_CARD_Y + Math.floor(extra / 2);
 }

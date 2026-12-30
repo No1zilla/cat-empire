@@ -1,4 +1,5 @@
 import assert from 'node:assert';
+import { META_ROW_H, META_ROW_BOTTOM } from '../../src/ui/MetaRow.js';
 import {
   CONFIG,
   fitGameHeight,
@@ -23,6 +24,8 @@ import {
 } from '../../src/ui/actionRowLayout.js';
 import {
   CAT_DECK_H,
+  CAT_DECK_COMPACT_H,
+  catDeckCardY,
   CAT_CARD_H,
   CAT_CARD_Y,
   CAT_DECK_BOTTOM_PAD,
@@ -206,6 +209,11 @@ export function runActionRowTests() {
     assert.strictEqual(withOps.y, buttonRowY + ACTION_BTN_H + CAT_DECK_GAP + 32 + CAT_DECK_GAP);
 
     assert.strictEqual(catDeckLabelsFit(), true);
+    // Окно VK на компьютере: 700 минус нижняя панель. Колода обязана помещаться, а не оставлять пустую полосу.
+    const free = 700 - META_ROW_H - META_ROW_BOTTOM - packed.y;
+    assert.ok(free >= CAT_DECK_COMPACT_H, `под кнопками ${free}px`);
+    assert.ok(catDeckCardY(CAT_DECK_COMPACT_H) >= 0);
+    assert.ok(catDeckCardY(CAT_DECK_COMPACT_H) + CAT_CARD_H <= CAT_DECK_COMPACT_H);
     assert.ok(CAT_CARD_Y + CAT_CARD_H < CAT_DECK_H, 'карточки целиком внутри панели');
 
     const card0 = catDeckCardHit(0);

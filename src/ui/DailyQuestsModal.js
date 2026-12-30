@@ -81,6 +81,8 @@ export class DailyQuestsModal extends Container {
         style: new TextStyle({ fontFamily: font, fontSize: 14, fontWeight: 'bold', fill: '#ffffff' })
       });
       qTitle.position.set(modalX + 32, y + 12);
+      // Не заезжать под кнопку «Забрать».
+      if (qTitle.width > modalW - 158) qTitle.scale.set((modalW - 158) / qTitle.width);
       this.addChild(qTitle);
 
       const progress = new Text({

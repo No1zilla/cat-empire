@@ -59,10 +59,10 @@ function renderPass(content, panel, ctx) {
   const bar = new Graphics();
   const inTier = reached >= PASS_TIERS.length ? 1 : (pass.xp % XP_PER_TIER) / XP_PER_TIER;
   bar.roundRect(0, 22, CONTENT_W, 14, 7).fill({ color: 0x000000, alpha: 0.4 });
-  bar.roundRect(0, 22, Math.max(14, CONTENT_W * inTier), 14, 7).fill(0xffc13b);
+  if (inTier > 0) bar.roundRect(0, 22, Math.max(14, CONTENT_W * inTier), 14, 7).fill(0xffc13b);
   content.addChild(bar);
   const hint = label(
-    reached >= PASS_TIERS.length ? 'Пропуск пройден!' : `Ещё ${XP_PER_TIER - (pass.xp % XP_PER_TIER)} слияний до следующего уровня`,
+    reached >= PASS_TIERS.length ? 'Пропуск пройден!' : `Ещё ${XP_PER_TIER - (pass.xp % XP_PER_TIER)} ${UIUtils.plural(XP_PER_TIER - (pass.xp % XP_PER_TIER), 'слияние', 'слияния', 'слияний')} до следующего уровня`,
     { size: 11, fill: UI.dim }
   );
   hint.position.set(0, 42);

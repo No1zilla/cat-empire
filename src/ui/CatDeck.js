@@ -5,6 +5,7 @@ import { getCatData } from '../utils/catVisuals.js';
 import { TOKENS } from '../styles/design-tokens.js';
 import {
   CAT_DECK_H,
+  CAT_DECK_COMPACT_H,
   CAT_CARD_W,
   CAT_CARD_H,
   CAT_LVL_Y,
@@ -66,6 +67,8 @@ export class CatDeck extends Container {
     bg.stroke({ color: 0xf0b843, width: 2 });
     this.addChild(bg);
 
+    const compact = deckH < CAT_DECK_H;
+
     // 2. Заголовок "📖 Котопедия (Открыто N/15)"
     const titleStyle = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
@@ -78,6 +81,7 @@ export class CatDeck extends Container {
       style: titleStyle
     });
     titleText.position.set(22, 8);
+    titleText.visible = !compact;
     this.addChild(titleText);
 
     // Кнопка перезапуска туториала "🎓 Обучение"
@@ -122,6 +126,7 @@ export class CatDeck extends Container {
     tutorialBtn.on('pointertap', handleTutorialClick);
     tutorialBtn.on('pointerover', () => { tutorialBtn.style.fill = '#ffd700'; });
     tutorialBtn.on('pointerout', () => { tutorialBtn.style.fill = '#a8d8ff'; });
+    tutorialBtn.visible = !compact;
     this.addChild(tutorialBtn);
 
     // 3. Зона маскирования (ширина между стрелками без наслоения)
@@ -442,7 +447,7 @@ export class CatDeck extends Container {
   }
 
   setDeckHeight(h) {
-    const next = Math.max(CAT_DECK_H, Math.round(Number(h) || CAT_DECK_H));
+    const next = Math.max(CAT_DECK_COMPACT_H, Math.round(Number(h) || CAT_DECK_H));
     if (next === this._deckH) return;
     const keepX = this._targetX;
     this._deckH = next;

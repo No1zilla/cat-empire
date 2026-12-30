@@ -114,7 +114,7 @@ export class CatDetailModal extends Container {
       fill: '#ffd700'
     });
     const lvlText = new Text({
-      text: `УРОВЕНЬ ${this.level}из 15`,
+      text: `УРОВЕНЬ ${this.level} из 15`,
       style: lvlStyle
     });
     lvlText.anchor.set(0.5, 0);
@@ -140,7 +140,7 @@ export class CatDetailModal extends Container {
 
     // Звёздочки редкости ⭐⭐⭐
     const starsStyle = new TextStyle({ fontSize: 16 });
-    const starsText = new Text({ text: '⭐ ⭐ ⭐ ⭐ ⭐', style: starsStyle });
+    const starsText = new Text({ text: '⭐ ⭐ ⭐', style: starsStyle });
     starsText.anchor.set(0.5, 0);
     starsText.position.set(W / 2, cardY + 224);
     this.addChild(starsText);
@@ -168,7 +168,7 @@ export class CatDetailModal extends Container {
       fill: '#2ecc71'
     });
     const incValue = new Text({
-      text: `+${catData.income} монет/сек`,
+      text: `+${catData.income} ${UIUtils.plural(catData.income, 'монета', 'монеты', 'монет')}/сек`,
       style: incValueStyle
     });
     incValue.position.set(cardX + 38, cardY + 276);

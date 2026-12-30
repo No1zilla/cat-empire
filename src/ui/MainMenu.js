@@ -89,7 +89,7 @@ export class MainMenu extends Container {
       this.addChild(node);
     });
 
-    const footer = label('v1.7.0', { size: 10, fill: UI.dim });
+    const footer = label(`v${CONFIG.VERSION}`, { size: 10, fill: UI.dim });
     footer.anchor.set(0.5);
     footer.position.set(width / 2, height - 14);
     this.addChild(footer);
