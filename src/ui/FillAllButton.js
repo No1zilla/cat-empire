@@ -1,7 +1,7 @@
 import { addButtonArt, TEXT_SHIFT } from '../utils/art.js';
 import { Container, Graphics, Text, TextStyle, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
-import { glossyButton } from '../utils/PaintedUI.js';
+import { buttonBody, faceText, priceTag, dimArt, waitShort, REASON_COLOR } from './actionButtonFace.js';
 import { UIUtils } from '../utils/UIUtils.js';
 import { ACTION_BTN_W, ACTION_BTN_H } from './actionRowLayout.js';
 import { eventTracker } from '../analytics/EventTracker.js';
@@ -19,7 +19,7 @@ export class FillAllButton extends Container {
 
     this.label = 'Кнопка «Заполнить»';
     this._btnText = null;
-    this._subContainer = null;
+    this._price = null;
     this._warningText = null;
     this._warningCoin = null;
 
@@ -39,59 +39,34 @@ export class FillAllButton extends Container {
     return this.economy.quoteFill(freeSlotsCount);
   }
 
+  // Зовут раз в секунду и на каждое слияние: перерисовываем, только если видимое изменилось.
   updateLabel() {
-    const { count, cost, fullCost, freeSlotsCount } = this.getFillData();
+    if (!this._price) return;
+    const { count, cost, freeSlotsCount } = this.getFillData();
 
-    if (!this._subContainer) return;
-    // Зовут раз в секунду и на каждое слияние: пересобираем, только если числа другие.
-    const key = `${count}|${cost}|${fullCost}|${freeSlotsCount}`;
+    const full = freeSlotsCount === 0;
+    const poor = !full && count === 0;
+    const ready = !full && !poor;
+    // Монет нет даже на одного: ждать надо цену следующего кота, а не всего поля.
+    const line = full ? 'поле полно'
+      : poor ? waitShort(this.economy, this.economy.getCatCost())
+        : `+${count} ${UIUtils.plural(count, 'кот', 'кота', 'котов')}`;
+    const price = ready ? UIUtils.formatNumber(cost) : '';
+
+    const key = `${line}|${price}`;
     if (this._labelKey === key) return;
     this._labelKey = key;
-    this._subContainer.removeChildren().forEach((c) => c.destroy({ children: true }));
 
-    const btnWidth = ACTION_BTN_W;
+    this._bodyOn.visible = ready;
+    this._bodyOff.visible = !ready;
+    dimArt(this._art, this._btnText, !ready);
 
-    if (this._btnText) {
-      this._btnText.text = 'Заполнить';
-      this._btnText.style.fontSize = 14;
-      this._btnText.position.set(btnWidth / 2 + TEXT_SHIFT, 6);
-    }
-    const subStyle = new TextStyle({
-      fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 13,
-      fontWeight: '900',
-      fill: '#ffffff',
-      dropShadow: { color: '#000000', alpha: 0.4, blur: 2, distance: 1 }
-    });
-
-    if (freeSlotsCount === 0) {
-      const textStyle = subStyle;
-      const textObj = new Text({ text: 'мест нет', style: textStyle });
-      textObj.anchor.set(0.5, 0.5);
-      textObj.position.set(0, 0);
-      this._subContainer.addChild(textObj);
-      this._subContainer.pivot.set(0, 0);
-      this._subContainer.position.set(btnWidth / 2 + TEXT_SHIFT, 33);
-    } else {
-      const shownCount = count > 0 ? count : freeSlotsCount;
-      const shownCost = count > 0 ? cost : fullCost;
-      const formattedCost = UIUtils.formatNumber(shownCost);
-      const text1Obj = new Text({ text: `${shownCount} · ${formattedCost} `, style: subStyle });
-      text1Obj.anchor.set(0, 0.5);
-      text1Obj.position.set(0, 0);
-
-      const coinRadius = 6;
-      const coinIcon = UIUtils.createCoinIcon(coinRadius);
-      const gap = 3;
-      coinIcon.position.set(text1Obj.width + gap + coinRadius, 0);
-
-      this._subContainer.addChild(text1Obj);
-      this._subContainer.addChild(coinIcon);
-
-      const totalWidth = text1Obj.width + gap + (coinRadius * 2);
-      this._subContainer.pivot.set(totalWidth / 2, 0);
-      this._subContainer.position.set(btnWidth / 2 + TEXT_SHIFT, 33);
-    }
+    this._btnText.y = ready ? 3 : 6;
+    this._line.text = line;
+    this._line.style.fill = ready ? '#ffffff' : REASON_COLOR;
+    this._line.y = ready ? 25.5 : 33;
+    this._price.visible = ready;
+    if (ready) this._price.setPrice(price);
   }
 
   _draw() {
@@ -106,7 +81,10 @@ export class FillAllButton extends Container {
     this._innerContainer.position.set(btnWidth / 2, btnHeight / 2);
     this.addChild(this._innerContainer);
 
-    this._innerContainer.addChild(glossyButton(btnWidth, btnHeight, 0xff9f2e, { radius: 14 }));
+    this._bodyOn = buttonBody(0xff9f2e);
+    this._bodyOff = buttonBody(0x8a6846);
+    this._bodyOff.visible = false;
+    this._innerContainer.addChild(this._bodyOn, this._bodyOff);
 
     // 4. Текст кнопки "Заполнить"
     const titleStyle = new TextStyle({
@@ -123,11 +101,13 @@ export class FillAllButton extends Container {
     this._btnText.position.set(btnWidth / 2 + TEXT_SHIFT, 6);
     this._innerContainer.addChild(this._btnText);
 
-    addButtonArt(this._innerContainer, 'icon_litter');
+    this._art = addButtonArt(this._innerContainer, 'icon_litter');
 
-    // 5. Подтекст контейнер
-    this._subContainer = new Container();
-    this._innerContainer.addChild(this._subContainer);
+    // 5. Вторая строка (сколько котов или причина) и цена
+    this._line = faceText(12);
+    this._price = priceTag(12, UIUtils.createCoinIcon(6), 6);
+    this._price.y = 39.5;
+    this._innerContainer.addChild(this._line, this._price);
 
     this.eventMode = 'static';
     this.cursor = 'pointer';

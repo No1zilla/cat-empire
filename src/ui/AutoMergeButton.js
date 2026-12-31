@@ -3,7 +3,7 @@ import { Container, Graphics, Text, TextStyle, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import { AdModal } from './AdModal.js';
 import { OutOfRubiesModal } from './OutOfRubiesModal.js';
-import { glossyButton } from '../utils/PaintedUI.js';
+import { buttonBody, faceText, priceTag, dimArt, REASON_COLOR, TEXT_X } from './actionButtonFace.js';
 import { UIUtils } from '../utils/UIUtils.js';
 import UIIcons from '../utils/UIIcons.js';
 import { ACTION_BTN_W, ACTION_BTN_H } from './actionRowLayout.js';
@@ -15,19 +15,18 @@ import { vault } from '../game/Vault.js';
  * Объёмная кнопка бустера «⚡ Соединить все» с анимацией нажатия и градиентом
  */
 export class AutoMergeButton extends Container {
-  constructor(app, economy, onTriggerAutoMerge, onOpenShop, onRescue) {
+  constructor(app, economy, onTriggerAutoMerge, onOpenShop, onRescue, grid) {
     super();
     this.app = app;
     this.economy = economy;
+    this.grid = grid;
     this.onTriggerAutoMerge = onTriggerAutoMerge || (async () => {});
     this.onOpenShop = onOpenShop || (() => {});
     this.onRescue = onRescue || (() => false);
 
-    this._bg = null;
     this._btnText = null;
     this.label = 'Кнопка «Соединить»';
-    this._subText = null;
-    this._subContainer = null;
+    this._line = null;
     this._warningText = null;
 
     this._clickAnimTimeout = null;
@@ -54,8 +53,10 @@ export class AutoMergeButton extends Container {
     this._innerContainer.position.set(btnWidth / 2, btnHeight / 2);
     this.addChild(this._innerContainer);
 
-    this._bg = new Container();
-    this._innerContainer.addChild(this._bg);
+    this._bodyOn = buttonBody(0x8b5cf6);
+    this._bodyOff = buttonBody(0x5b4b82);
+    this._bodyAd = buttonBody(0x2fbf6b);
+    this._innerContainer.addChild(this._bodyOn, this._bodyOff, this._bodyAd);
 
     // 4. Текст кнопки "Соединить"
     const titleStyle = new TextStyle({
@@ -72,35 +73,14 @@ export class AutoMergeButton extends Container {
     this._btnText.position.set(btnWidth / 2 + TEXT_SHIFT, 6);
     this._innerContainer.addChild(this._btnText);
 
-    // 5. Подтекст «5» + рубин, без голубого 💎
-    this._subContainer = new Container();
+    // 5. Вторая строка: цена в рубинах, «бесплатно», причина или ролик за рубины
+    this._gemPrice = priceTag(13, UIUtils.createGemIcon(9), 9);
+    this._gemPrice.y = 33;
+    this._line = faceText(13);
+    this._adOffer = this._createAdOffer();
+    this._innerContainer.addChild(this._gemPrice, this._line, this._adOffer);
 
-    const subStyle = new TextStyle({
-      fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 14,
-      fontWeight: '900',
-      fill: '#ffffff',
-      dropShadow: { color: '#000000', alpha: 0.7, blur: 2, distance: 1 }
-    });
-
-    this._subText = new Text({ text: '5', style: subStyle });
-    this._subText.anchor.set(0, 0.5);
-    this._subText.position.set(0, 0);
-
-    const gemSize = 9;
-    const gemIcon = UIUtils.createGemIcon(gemSize);
-    const gap = 4;
-    gemIcon.position.set(this._subText.width + gap + gemSize, 0);
-
-    this._subContainer.addChild(this._subText);
-    this._subContainer.addChild(gemIcon);
-
-    const totalSubWidth = this._subText.width + gap + (gemSize * 2);
-    this._subContainer.pivot.set(totalSubWidth / 2, 0);
-    this._subContainer.position.set(btnWidth / 2 + TEXT_SHIFT, 33);
-    this._innerContainer.addChild(this._subContainer);
-
-    addButtonArt(this._innerContainer, 'icon_bolt');
+    this._art = addButtonArt(this._innerContainer, 'icon_bolt');
     this.updateLabel();
 
     this.eventMode = 'static';
@@ -187,88 +167,56 @@ export class AutoMergeButton extends Container {
     }, 1200);
   }
 
-  _paintBg(color) {
-    this._bg.removeChildren().forEach((c) => c.destroy({ children: true }));
-    this._bg.addChild(glossyButton(ACTION_BTN_W, ACTION_BTN_H, color, { radius: 14 }));
+  /** Ролик «+5 рубинов», когда на слияние не хватает. */
+  _createAdOffer() {
+    const offer = new Container();
+    const film = UIIcons.video(20);
+    film.position.set(0, -10);
+    const title = faceText(14);
+    title.anchor.set(0, 0.5);
+    title.position.set(24, 0);
+    title.text = '+5 ';
+    const gemSize = 10;
+    const gemIcon = UIUtils.createGemIcon(gemSize);
+    gemIcon.position.set(24 + title.width + gemSize, 0);
+    offer.addChild(film, title, gemIcon);
+    offer.pivot.set((24 + title.width + gemSize * 2) / 2, 0);
+    offer.position.set(TEXT_X, 25);
+    return offer;
   }
 
-  updateLabel() {
-    if (!this._subContainer) return;
-    const btnWidth = ACTION_BTN_W;
-    const owned = vault.has('auto');
-    const hasEnoughGems = Boolean(owned || (this.economy && this.economy.gems >= 5));
-    const key = `${owned}|${hasEnoughGems}`;
-    if (this._labelKey === key) return;
-    this._labelKey = key;
-
-    this._subContainer.removeChildren().forEach((c) => c.destroy({ children: true }));
-
-    const subStyle = new TextStyle({
-      fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 13,
-      fontWeight: '900',
-      fill: '#ffffff',
-      dropShadow: { color: '#000000', alpha: 0.7, blur: 2, distance: 1 }
+  _hasPair() {
+    if (!this.grid) return true;
+    const seen = new Set();
+    return this.grid.slots.some((cat) => {
+      if (!cat || cat.level >= CONFIG.MAX_CAT_LEVEL) return false;
+      if (seen.has(cat.level)) return true;
+      seen.add(cat.level);
+      return false;
     });
+  }
 
-    if (hasEnoughGems) {
-      if (this._btnText) {
-        this._btnText.text = 'Соединить';
-        this._btnText.style.fontSize = 14;
-        this._btnText.position.set(btnWidth / 2 + TEXT_SHIFT, 6);
-      }
-      this._paintBg(0x8b5cf6);
+  // Зовут раз в секунду и на каждое слияние: перерисовываем, только если видимое изменилось.
+  updateLabel() {
+    if (!this._line) return;
+    const owned = vault.has('auto');
+    const rich = Boolean(owned || (this.economy && this.economy.gems >= 5));
+    const state = !rich ? 'ad' : !this._hasPair() ? 'nopair' : owned ? 'free' : 'paid';
+    if (this._labelKey === state) return;
+    this._labelKey = state;
 
-      const textObj = new Text({ text: owned ? 'бесплатно' : '5', style: subStyle });
-      textObj.anchor.set(0, 0.5);
-      textObj.position.set(0, 0);
+    this._bodyOn.visible = state === 'free' || state === 'paid';
+    this._bodyOff.visible = state === 'nopair';
+    this._bodyAd.visible = state === 'ad';
+    dimArt(this._art, this._btnText, state === 'nopair');
 
-      const gemSize = 9;
-      const gemIcon = UIUtils.createGemIcon(gemSize);
-      const gap = 4;
-      gemIcon.position.set(textObj.width + gap + gemSize, 0);
-      gemIcon.visible = !owned;
-
-      this._subContainer.addChild(textObj);
-      this._subContainer.addChild(gemIcon);
-
-      const totalSubWidth = owned ? textObj.width : textObj.width + gap + (gemSize * 2);
-      this._subContainer.pivot.set(totalSubWidth / 2, 0);
-      this._subContainer.position.set(btnWidth / 2 + TEXT_SHIFT, 33);
-    } else {
-      if (this._btnText) {
-        this._btnText.text = '';
-      }
-      this._paintBg(0x2fbf6b);
-
-      this._subContainer.removeChildren().forEach((c) => c.destroy({ children: true }));
-
-      const btnStyle = new TextStyle({
-        fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-        fontSize: 14,
-        fontWeight: 'bold',
-        fill: '#ffffff',
-        dropShadow: { color: '#000000', alpha: 0.5, blur: 3, distance: 1 }
-      });
-
-      const film = UIIcons.video(20);
-      film.position.set(0, -10);
-      this._subContainer.addChild(film);
-      const titleObj = new Text({ text: '+5 ', style: btnStyle });
-      titleObj.anchor.set(0, 0.5);
-      titleObj.position.set(24, 0);
-
-      const gemSize = 10;
-      const gemIcon = UIUtils.createGemIcon(gemSize);
-      gemIcon.position.set(24 + titleObj.width + gemSize, 0);
-
-      this._subContainer.addChild(titleObj);
-      this._subContainer.addChild(gemIcon);
-
-      const totalWidth = 24 + titleObj.width + (gemSize * 2);
-      this._subContainer.pivot.set(totalWidth / 2, 0);
-      this._subContainer.position.set(btnWidth / 2 + TEXT_SHIFT, 25);
-    }
+    this._btnText.text = state === 'ad' ? '' : 'Соединить';
+    this._adOffer.visible = state === 'ad';
+    this._gemPrice.visible = state === 'paid';
+    if (state === 'paid') this._gemPrice.setPrice('5');
+    this._line.visible = state === 'free' || state === 'nopair';
+    this._line.text = state === 'nopair' ? 'нет пар' : 'бесплатно';
+    this._line.style.fill = state === 'nopair' ? REASON_COLOR : '#ffffff';
   }
 
   async _handleClick() {

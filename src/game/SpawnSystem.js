@@ -1,12 +1,18 @@
 import { addButtonArt, TEXT_SHIFT } from '../utils/art.js';
+import { buttonBody, faceText, priceTag, dimArt, waitShort, REASON_COLOR } from '../ui/actionButtonFace.js';
 import { Container, Graphics, Text, TextStyle, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import UIIcons from '../utils/UIIcons.js';
-import { glossyButton } from '../utils/PaintedUI.js';
 import { Cat } from './Cat.js';
 import { UIUtils } from '../utils/UIUtils.js';
 import { ACTION_BTN_W, ACTION_BTN_H } from '../ui/actionRowLayout.js';
 import { eventTracker } from '../analytics/EventTracker.js';
+
+// Полоска накопления на цену: справа от значка, внутри кнопки.
+const BAR_X = 42;
+const BAR_Y = 33;
+const BAR_W = 78;
+const BAR_H = 13;
 
 /**
  * Система спавна и покупки котиков (Чистая сочная 3D кнопка без наслоений текста)
@@ -21,6 +27,7 @@ export class SpawnSystem extends Container {
     this.dragSystem = null;
     this.label = 'Кнопка «Купить»';
     this._btnText = null;
+    this._price = null;
     this._warningText = null;
 
     this._holdTimeout = null;
@@ -30,29 +37,47 @@ export class SpawnSystem extends Container {
     this.updateButtonLabel();
   }
 
+  // Зовут раз в секунду и на каждое слияние: перерисовываем, только если видимое изменилось.
   updateButtonLabel() {
-    const cost = this.economy ? this.economy.getCatCost() : 10;
-    const level = this.economy ? this.economy.getSpawnLevel() : 1;
-    const formattedCost = UIUtils.formatNumber(cost);
+    if (!this._price) return;
+    const economy = this.economy;
+    const cost = economy ? economy.getCatCost() : 10;
+    const level = economy ? economy.getSpawnLevel() : 1;
     const title = level > 1 ? `Кот ${level} ур.` : 'Купить';
-    if (this._btnText && this._btnText.text !== title) this._btnText.text = title;
+    const price = UIUtils.formatNumber(cost);
 
-    // Зовут раз в секунду и на каждое слияние: пересобираем, только если цена другая.
-    if (this._subText && this._labelKey !== formattedCost) {
-      this._labelKey = formattedCost;
-      this._subText.removeChildren().forEach((c) => c.destroy({ children: true }));
-      this._subText.text = `${formattedCost} `;
+    const full = Boolean(this.grid) && !this.grid.slots.includes(null);
+    const poor = !full && Boolean(economy) && !economy.canAfford(cost);
+    const reason = full ? 'поле полно' : (poor ? waitShort(economy, cost) : '');
+    const barPx = poor ? Math.floor(BAR_W * Math.max(0, Math.min(1, economy.coins / cost))) : 0;
 
-      const coinIcon = UIUtils.createCoinIcon(6);
-      this._subText.addChild(coinIcon);
+    const key = `${title}|${price}|${reason}|${barPx}`;
+    if (this._labelKey === key) return;
+    this._labelKey = key;
 
-      const textWidth = this._subText.width;
-      const coinWidth = 12;
-      const totalWidth = textWidth + coinWidth;
+    const muted = full || poor;
+    this._bodyOn.visible = !muted;
+    this._bodyOff.visible = muted;
+    dimArt(this._btnIcon, this._btnText, muted);
 
-      this._subText.anchor.set(0, 0.5);
-      this._subText.position.set(Math.floor((ACTION_BTN_W - totalWidth) / 2) + TEXT_SHIFT, 33);
-      coinIcon.position.set(textWidth + 6, 0);
+    if (this._btnText.text !== title) this._btnText.text = title;
+    this._btnText.y = poor ? 3 : 6;
+
+    this._reason.visible = muted;
+    this._reason.text = reason;
+    this._reason.y = poor ? 25.5 : 33;
+
+    // Цена: в обычном виде строкой, при нехватке монет — внутри полоски накопления.
+    this._price.visible = !full;
+    this._price.y = poor ? BAR_Y + BAR_H / 2 : 33;
+    this._price.scale.set(poor ? 0.85 : 1);
+    this._price.setPrice(price);
+
+    this._bar.visible = poor;
+    if (poor && this._barPx !== barPx) {
+      this._barPx = barPx;
+      this._barFill.clear();
+      if (barPx > 0) this._barFill.roundRect(BAR_X, BAR_Y, Math.max(8, barPx), BAR_H, 5).fill({ color: CONFIG.COLORS.ACCENT || 0xff5e62 });
     }
   }
 
@@ -72,8 +97,10 @@ export class SpawnSystem extends Container {
     // TASK-119: тело кнопки собирается из слоёв материала — кант, градиент,
     // верхний блик, нижняя внутренняя тень. Плоская заливка с полоской блика
     // читалась как веб-кнопка, а не как игровая.
-    const body = glossyButton(btnWidth, btnHeight, CONFIG.COLORS.ACCENT || 0xff5e62, { radius: 14 });
-    this._innerContainer.addChild(body);
+    this._bodyOn = buttonBody(CONFIG.COLORS.ACCENT || 0xff5e62);
+    this._bodyOff = buttonBody(0x87485c);
+    this._bodyOff.visible = false;
+    this._innerContainer.addChild(this._bodyOn, this._bodyOff);
 
     // 4. Единый чёткий текст на кнопке
     const titleStyle = new TextStyle({
@@ -98,19 +125,17 @@ export class SpawnSystem extends Container {
       UIIcons.centerIconLabel(this._btnIcon, this._btnText, btnWidth / 2, 6);
     }
 
-    const subStyle = new TextStyle({
-      fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 13,
-      fontWeight: '900',
-      fill: '#ffffff',
-      align: 'center',
-      dropShadow: { color: '#000000', alpha: 0.5, blur: 2, distance: 1 }
-    });
+    this._bar = new Container();
+    const track = new Graphics();
+    track.roundRect(BAR_X, BAR_Y, BAR_W, BAR_H, 5).fill({ color: 0x000000, alpha: 0.45 });
+    this._barFill = new Graphics();
+    this._barPx = 0;
+    this._bar.addChild(track, this._barFill);
+    this._bar.visible = false;
 
-    this._subText = new Text({ text: '0', style: subStyle });
-    this._subText.anchor.set(0, 0);
-    this._subText.position.set(btnWidth / 2, 24);
-    this._innerContainer.addChild(this._subText);
+    this._reason = faceText(12, REASON_COLOR);
+    this._price = priceTag(13, UIUtils.createCoinIcon(6), 6);
+    this._innerContainer.addChild(this._bar, this._reason, this._price);
 
     // 5. Настройка интерактивности и Hold-to-Buy
     this.eventMode = 'static';
@@ -241,6 +266,13 @@ export class SpawnSystem extends Container {
   async _spawnCat() {
     const cost = this.economy ? this.economy.getCatCost() : 10;
 
+    const emptySlot = this.grid.getFreeSlotIndex ? this.grid.getFreeSlotIndex() : -1;
+    if (emptySlot === -1) {
+      this._showWarning('Поле полно!');
+      eventTracker.trackActionBlocked('grid_full', { context: 'buy_cat' });
+      return;
+    }
+
     if (this.economy && !this.economy.canAfford(cost)) {
       this._showWarning(this.economy.waitText(cost));
       eventTracker.trackActionBlocked('no_coins', {
@@ -248,13 +280,6 @@ export class SpawnSystem extends Container {
         cost: Number(cost),
         balance: Number(this.economy.coins) || 0
       });
-      return;
-    }
-
-    const emptySlot = this.grid.getFreeSlotIndex ? this.grid.getFreeSlotIndex() : -1;
-    if (emptySlot === -1) {
-      this._showWarning('Поле полно!');
-      eventTracker.trackActionBlocked('grid_full', { context: 'buy_cat' });
       return;
     }
 

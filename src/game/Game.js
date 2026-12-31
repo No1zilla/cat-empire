@@ -206,6 +206,7 @@ export class Game {
       if (this.hud) this.hud.update(coins, gems, ips);
       if (this.spawnSystem) this.spawnSystem.updateButtonLabel();
       if (this.fillAllButton) this.fillAllButton.updateLabel();
+      if (this.autoMergeButton) this.autoMergeButton.updateLabel();
     };
     this.economy.setBalance(startCoins, startGems, startTotalCatsBought, startTotalMerges);
     setCatWorld(empireMeta.worldIndex);
@@ -222,6 +223,7 @@ export class Game {
     // A) 🐱 Купить — клик + Hold-to-buy
     this.spawnSystem = new SpawnSystem(this.app, this.grid, this.economy, (cost) => {
       if (this.fillAllButton) this.fillAllButton.updateLabel();
+      if (this.autoMergeButton) this.autoMergeButton.updateLabel();
       if (this.economy) {
         eventTracker.trackCatBought(cost, this.economy.totalCatsBought, this.economy.coins);
       }
@@ -289,6 +291,7 @@ export class Game {
       }
       if (this.spawnSystem) this.spawnSystem.updateButtonLabel();
       if (this.fillAllButton) this.fillAllButton.updateLabel();
+      if (this.autoMergeButton) this.autoMergeButton.updateLabel();
       if (this.hud && this.economy) this.hud.update(this.economy.coins, this.economy.gems, this.economy.incomePerSecond);
 
       this._saveToLocalStorage();
@@ -310,7 +313,7 @@ export class Game {
       return count;
     }, () => {
       this.showRubyShop('auto_merge_no_rubies');
-    }, () => this.showRescueOffer());
+    }, () => this.showRescueOffer(), this.grid);
 
     this.actionRow = new ActionRow({
       buy: this.spawnSystem,
