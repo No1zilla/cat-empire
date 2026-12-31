@@ -26,6 +26,22 @@ const SESSION_GAP_MS = 30 * 60 * 1000;
 // pagehide и visibilitychange на мобильных прилетают подряд — второй игнорируем
 const SESSION_END_DEBOUNCE_MS = 2000;
 
+// Браузер держит в полёте не больше 64 КБ таких запросов на всех и лишнее отклоняет целиком.
+// Раньше очередь уходила одной пачкой: накопилось больше — от игрока не приходило уже ничего.
+const FETCH_BYTES = 40 * 1024;
+const BEACON_BYTES = 16 * 1024;
+const FLUSH_TIMEOUT_MS = 20000;
+
+const bytes = (event) => new TextEncoder().encode(JSON.stringify(event)).length + 1;
+
+/** Сколько событий подряд влезает в пачку. Хотя бы одно, иначе очередь встанет. */
+function fitting(events, limit) {
+  let size = 16;
+  let n = 0;
+  while (n < events.length && size + bytes(events[n]) <= limit) size += bytes(events[n++]);
+  return Math.max(1, n);
+}
+
 const FLUSH_NOW = new Set([
   'session_start',
   'session_end',
@@ -433,14 +449,16 @@ export class EventTracker {
     if (!this.queue.length || this.isFlushing) return false;
     this.isFlushing = true;
 
-    const batch = [...this.queue];
+    const batch = this.queue.slice(0, fitting(this.queue, FETCH_BYTES));
 
     try {
       const response = await fetch(`${API_BASE}/events/batch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ events: batch }),
-        keepalive: true
+        keepalive: true,
+        // Зависший запрос не должен держать очередь.
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(FLUSH_TIMEOUT_MS) : undefined
       });
 
       if (response.ok) {
@@ -448,6 +466,7 @@ export class EventTracker {
         this.queue = this.queue.slice(batch.length);
         this._saveOfflineEvents();
         this.isFlushing = false;
+        if (this.queue.length) this.flush();
         return true;
       } else {
         throw new Error(`HTTP status ${response.status}`);
@@ -461,10 +480,14 @@ export class EventTracker {
 
   flushSync() {
     if (!this.queue.length) return;
-    const batch = [...this.queue];
+    // Самые свежие: среди них конец сессии. Остальное лежит в офлайн-очереди до следующего входа.
+    const latest = [...this.queue].reverse();
+    const batch = latest.slice(0, fitting(latest, BEACON_BYTES)).reverse();
     try {
       if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
-        const blob = new Blob([JSON.stringify({ events: batch })], { type: 'application/json' });
+        // Маячок всегда идёт с куками, а application/json требует разрешения сервера на такой
+        // запрос, и браузер его не пропускал. text/plain разрешения не требует.
+        const blob = new Blob([JSON.stringify({ events: batch })], { type: 'text/plain' });
         navigator.sendBeacon(`${API_BASE}/events/batch`, blob);
       }
     } catch (e) {}
