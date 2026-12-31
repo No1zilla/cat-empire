@@ -10,6 +10,7 @@ export const PRICES = { undo: 1, hint: 2, joker: 10, peek: 8 };
 /** coinsMin — приз «за столько минут дохода», xp — очки пропуска. */
 export const PRIZES = {
   klondike: { coinsMin: 30, xp: 10 },
+  klondikeDraw: { coinsMin: 5, xp: 1 },
   durak: { coinsMin: 15, xp: 5 },
   durakDraw: { coinsMin: 5, xp: 1 }
 };

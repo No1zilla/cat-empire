@@ -20,6 +20,7 @@ import referralRouter from './routes/referral.js';
 import socialRouter from './routes/social.js';
 import subscriptionRouter from './routes/subscription.js';
 import durakRouter from './routes/durak.js';
+import klondikeRouter from './routes/klondike.js';
 import pool from './db.js';
 import { createSocialRepo } from './services/socialRepo.js';
 import { sendReminders } from './services/reminders.js';
@@ -111,6 +112,8 @@ app.use('/api/social', socialRouter);
 app.use('/api/subscription', subscriptionRouter);
 // Дурак вдвоём: сервер тасует и судит.
 app.use('/api/durak', durakRouter);
+// Гонка косынки вдвоём: сервер сдаёт один расклад и судит по ходам.
+app.use('/api/klondike', klondikeRouter);
 
 app.use((req, res, next) => {
   if (!shouldProxyToPages(req)) return next();

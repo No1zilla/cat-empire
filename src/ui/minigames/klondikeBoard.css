@@ -1,0 +1,45 @@
+/* Стол косынки. Фон — сукно с рамой, его края уводим за кромку окна, чтобы карты на неё не ложились. */
+.mg-klondike { padding: 8px 4px; gap: 8px; color: #fff; background: var(--felt, none) center / 114% 108% no-repeat, radial-gradient(120% 80% at 50% 25%, #35a06e, #14553a); }
+.mg-klondike > * { flex: none; }
+.mg-klondike > .kl-board { position: relative; flex: 1; min-height: 250px; touch-action: none; }
+.kl-defs { position: absolute; width: 0; height: 0; }
+
+.kl-card, .kl-slot { position: absolute; top: 0; left: 0; width: var(--cw); height: var(--ch); box-sizing: border-box; border-radius: calc(var(--cw) * .09); }
+.kl-card { transition: transform .24s cubic-bezier(.25, .8, .35, 1); will-change: transform; }
+.kl-card[hidden] { display: none; }
+.kl-card.playable { cursor: grab; }
+.kl-card.lifted { cursor: grabbing; }
+.kl-flip { position: absolute; inset: 0; }
+.kl-front, .kl-back { position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 1px 2px #0000008c; }
+.kl-card.up .kl-back, .kl-card:not(.up) .kl-front { display: none; }
+.kl-front svg { display: block; width: 100%; height: 100%; }
+.kl-back > .mg-card { width: 100%; height: 100%; box-shadow: none; }
+.kl-card.buried .kl-front, .kl-card.buried .kl-back { box-shadow: none; }
+.kl-card.lifted .kl-front { box-shadow: 0 12px 20px #0009; }
+.kl-flip.turn { animation: kl-turn .22s ease-out; }
+@keyframes kl-turn { from { scale: .08 1; } }
+.kl-flip.shake { animation: kl-shake .3s; }
+@keyframes kl-shake { 25% { translate: -5px 0; } 50% { translate: 5px 0; } 75% { translate: -3px 0; } }
+.kl-card em { position: absolute; right: -2px; bottom: -5px; min-width: 20px; padding: 0 5px; border-radius: 10px; border: 1px solid #ffd86b; background: #241752; font: 800 11px/17px system-ui, sans-serif; font-style: normal; text-align: center; }
+.kl-card em:empty { display: none; }
+.kl-slot { display: grid; place-items: center; align-content: center; box-shadow: inset 0 0 0 2px #ffffff42; color: #ffffff6b; font: 800 calc(var(--cw) * .5) system-ui, sans-serif; line-height: 1; }
+.kl-slot b { font: inherit; }
+.kl-slot svg { width: 36%; margin-top: 4px; fill: currentColor; }
+.kl-card.hinted, .kl-slot.hinted { outline: 3px solid #00ff88; outline-offset: -1px; animation: mg-pulse .8s infinite alternate; }
+
+/* Ищем соперника, пока игрок раскладывает один. */
+.kl-chip { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 8px; font-variant-numeric: tabular-nums; }
+
+/* Гонка: чей урон ближе к цели. */
+.kl-score { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px; border-radius: 14px; background: linear-gradient(#a66bf0, #6330b4); box-shadow: inset 0 0 0 2px #ffd86b, 0 3px 0 #0005; }
+.kl-side { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 900; }
+.kl-side img { width: 28px; height: 28px; flex: none; border-radius: 50%; border: 2px solid #ffd86b; background: #2f1d66; object-fit: cover; }
+.kl-side span { width: 84px; flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.kl-side b { min-width: 46px; text-align: right; color: #ffd86b; font-variant-numeric: tabular-nums; }
+.kl-bar { flex: 1; height: 10px; overflow: hidden; border-radius: 5px; background: #0006; }
+.kl-bar i { display: block; width: 0; height: 100%; background: linear-gradient(#8dff9e, #27973d); transition: width .3s; }
+.kl-side.opp .kl-bar i { background: linear-gradient(#ff8a96, #c2243c); }
+.kl-count { align-self: center; margin: 0; padding: 3px 14px; border-radius: 14px; background: #0006; font-weight: 900; color: #ffd86b; }
+.mg-klive .mg-actions { flex: none; }
+.mg-klive .mg-bubble.mg-opp { top: 70px; }
+.mg-klive .mg-bubble.mg-me { bottom: 64px; }
