@@ -12,7 +12,7 @@
  */
 import { Platform } from './Platform.js';
 import { VKService } from '../vk/VKBridge.js';
-import { showRewardedAd, showDesktopBannerAd } from '../api/vkAds.js';
+import { showRewardedAd, showDesktopBannerAd, preloadRewardedAd } from '../api/vkAds.js';
 import { vkIdentity } from '../services/VkIdentity.js';
 import { isDesktopVK } from '../services/PlatformService.js';
 import { VK_GROUP_ID } from '../config/vkCommunity.js';
@@ -21,7 +21,7 @@ export class VkPlatform extends Platform {
   constructor(deps = {}) {
     super();
     this.service = deps.service || new VKService();
-    this.ads = deps.ads || { showRewardedAd, showDesktopBannerAd };
+    this.ads = deps.ads || { showRewardedAd, showDesktopBannerAd, preloadRewardedAd };
     this.identity = deps.identity || vkIdentity;
     this.isDesktopVk = deps.isDesktopVK || isDesktopVK;
     this.groupId = deps.groupId !== undefined ? deps.groupId : VK_GROUP_ID;
@@ -50,6 +50,7 @@ export class VkPlatform extends Platform {
     this.service.onInsets = (next) => this._setInsets(next);
     const result = await this.service.init();
     this._setInsets(this.service.lastInsets);
+    this.ads.preloadRewardedAd?.();
     return result;
   }
 
@@ -78,7 +79,9 @@ export class VkPlatform extends Platform {
   }
 
   async showRewardedAd() {
-    return this.ads.showRewardedAd();
+    const result = await this.ads.showRewardedAd();
+    this.ads.preloadRewardedAd?.(); // следующий ролик грузим заранее
+    return result;
   }
 
   async showBannerAd() {

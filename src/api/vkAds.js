@@ -158,6 +158,21 @@ function tryNativeAdFormat(bridge, format) {
 }
 
 /**
+ * VK показывает только заранее загруженный ролик, а загрузку начинает эта проверка.
+ * Без неё первое нажатие почти всегда встречало «роликов нет».
+ */
+export async function preloadRewardedAd() {
+  if (typeof window === 'undefined' || !window.vkBridge || typeof window.vkBridge.send !== 'function') return;
+  const format = getNativeAdFormatOrder(isDesktopVK())[0];
+  const params = format === 'reward' ? { ad_format: format, use_waterfall: true } : { ad_format: format };
+  try {
+    await window.vkBridge.send('VKWebAppCheckNativeAds', params);
+  } catch (err) {
+    console.log('ℹ️ Ролик заранее не загрузился:', err);
+  }
+}
+
+/**
  * Показ рекламы за награду. На ПК VK сначала interstitial, затем reward.
  * Стену / симулятор вызывающая сторона открывает только если success=false
  * и это не закрытие пользователем.
