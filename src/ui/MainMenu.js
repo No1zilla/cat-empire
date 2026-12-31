@@ -80,7 +80,7 @@ export class MainMenu extends Container {
       { text: 'Лавка', art: 'chest', tap: () => this.onOpenShop() },
       { text: 'Друзья', cat: 2, tap: () => this.onInvite() },
       { text: 'Котопедия', cat: 9, tap: () => this.onOpenCollection() },
-      { text: 'Двор', art: 'clan', tap: () => this.onOpenCourt() },
+      { text: 'Паблик', art: 'clan', tap: () => this.onOpenCourt() },
       { text: 'Настройки', gear: true, tap: () => this.onOpenSettings() }
     ];
     const startX = (width - TILE_W * 4 - TILE_GAP * 3) / 2;

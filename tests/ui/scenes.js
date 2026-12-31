@@ -71,7 +71,7 @@ export const SCENES = [
     id: 'menu', title: 'Меню', open: 'game.showMainMenu()', rules: {
       ИГРАТЬ: [x.hides('ИГРАТЬ')], Подарок: [x.opens('ПОДАРОК ДНЯ')], Квесты: [x.opens('ЗАДАНИЯ ДНЯ')], Топ: [x.opens('ТОП ДВОРА')],
       Лавка: [x.opens(SHOP)], Друзья: [x.vk('VKWebAppShowInviteBox'), x.gemsUp], Котопедия: [x.opens('КОТОПЕДИЯ')],
-      Двор: [x.vk('VKWebAppJoinGroup'), x.gems(5)], Настройки: [x.opens('НАСТРОЙКИ')]
+      Паблик: [x.vk('VKWebAppJoinGroup'), x.gems(5)], Настройки: [x.opens('НАСТРОЙКИ')]
     }
   },
   {

@@ -1035,12 +1035,12 @@ export class Game {
   async joinCourt() {
     const vk = getPlatform();
     if (empireMeta.snapshot().communityJoined) {
-      UIUtils.showToast(this.app.stage, 'Ты уже во дворе');
+      UIUtils.showToast(this.app.stage, 'Ты уже в паблике');
       return;
     }
     const result = await vk.joinCommunity(VK_GROUP_ID);
     if (result && result.noGroup) {
-      UIUtils.showToast(this.app.stage, 'Двор скоро откроется');
+      UIUtils.showToast(this.app.stage, 'Паблик скоро откроется');
       return;
     }
     if (result && result.success && !result.simulated) {
@@ -1048,9 +1048,9 @@ export class Game {
       empireMeta.markCommunityJoined();
       eventTracker.track('community_joined', { group_id: VK_GROUP_ID });
       this._saveToLocalStorage();
-      UIUtils.showToast(this.app.stage, `Двор принял тебя. +${UIUtils.formatRubies(5)}`);
+      UIUtils.showToast(this.app.stage, `Ты в паблике. +${UIUtils.formatRubies(5)}`);
     } else if (result && result.simulated) {
-      UIUtils.showToast(this.app.stage, 'Двор доступен внутри VK');
+      UIUtils.showToast(this.app.stage, 'Паблик открывается только внутри VK');
     } else {
       UIUtils.showToast(this.app.stage, 'Вступление отменено');
     }
