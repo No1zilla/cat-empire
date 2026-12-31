@@ -1,8 +1,9 @@
-/** Нижняя панель: лавка, пропуск, колесо, двор, игры. */
+/** Нижняя панель: лавка, пропуск, колесо, клад, двор, игры. */
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import { label, icon, card, UI } from './kit.js';
 import { vault } from '../game/Vault.js';
+import { treasury } from '../game/Treasury.js';
 
 export const META_ROW_H = 60;
 export const META_ROW_BOTTOM = 4;
@@ -11,6 +12,7 @@ const ITEMS = [
   { id: 'shop', label: 'Лавка', art: 'chest', badge: () => vault.piggyFull },
   { id: 'pass', label: 'Пропуск', art: 'crown', badge: () => vault.claimableCount() > 0 },
   { id: 'wheel', label: 'Колесо', art: 'gift', badge: () => !vault.wheelState().free },
+  { id: 'treasury', label: 'Клад', art: 'relics', badge: () => treasury.claimable() > 0 },
   { id: 'social', label: 'Двор', art: 'trophy', badge: () => false },
   { id: 'games', label: 'Игры', art: 'cards', badge: () => false }
 ];
@@ -32,7 +34,7 @@ export class MetaRow extends Container {
       pic.position.set(w / 2, 22);
       box.addChild(pic);
 
-      const name = label(item.label, { size: 13, fill: UI.white, outline: 0x2a1250 });
+      const name = label(item.label, { size: 13, fill: UI.white, outline: 0x2a1250, fit: w - 4 });
       name.anchor.set(0.5, 1);
       name.position.set(w / 2, META_ROW_H - 4);
       box.addChild(name);

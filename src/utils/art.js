@@ -4,7 +4,7 @@ import { publicAsset } from './publicAsset.js';
 
 export const ART_NAMES = [
   'icon_coin', 'icon_ruby', 'icon_chest', 'icon_piggy', 'icon_gift', 'icon_crown', 'icon_clan', 'icon_trophy', 'icon_cards',
-  'bg_court', 'bg_dunes', 'keyart', 'wood', 'cushion', 'icon_basket', 'icon_litter', 'icon_bolt', 'icon_lock', 'icon_paw'
+  'bg_court', 'bg_dunes', 'keyart', 'wood', 'cushion', 'icon_basket', 'icon_litter', 'icon_bolt', 'icon_lock', 'icon_paw', 'icon_relics'
 ];
 
 /** Картинки лавки не нужны до первого кадра: догружаются, когда игра уже на экране. */

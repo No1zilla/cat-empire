@@ -15,6 +15,7 @@ export class Economy {
     this.baseIncome = 0; // доход поля без ×2 и мяты: от него считается цена
     this.incomeMultiplier = 1;
     this.mintPercent = 0;
+    this.bonusPercent = 0; // прибавка за собранные реликвии: на уровень и цену котов не влияет
     this._ticker = null;
     this.onUpdate = null; // (coins, gems, incomePerSecond) => void
   }
@@ -73,7 +74,7 @@ export class Economy {
       });
     }
     this.baseIncome = totalIncome;
-    this.incomePerSecond = Math.floor(totalIncome * (this.incomeMultiplier || 1) * (1 + (this.mintPercent || 0) / 100));
+    this.incomePerSecond = Math.floor(totalIncome * (this.incomeMultiplier || 1) * (1 + ((this.mintPercent || 0) + (this.bonusPercent || 0)) / 100));
   }
 
   /**

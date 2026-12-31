@@ -12,6 +12,7 @@ import { purchaseWithFeedback, priceLabel } from './RubyShopModal.js';
 import { UIUtils } from '../utils/UIUtils.js';
 import { eventTracker } from '../analytics/EventTracker.js';
 import { storageService } from '../services/StorageService.js';
+import { eventBus } from '../utils/EventBus.js';
 
 const PER_PAGE = 5;
 
@@ -248,6 +249,7 @@ function renderWheel(content, panel, ctx) {
     vault.useWheel(paid);
     const index = spinWheel();
     completeMissions('wheel');
+    eventBus.emit('WHEEL_SPIN');
     const step = (Math.PI * 2) / WHEEL.length;
     const from = ctx.angle % (Math.PI * 2);
     const target = Math.PI * 2 * 5 - index * step;
