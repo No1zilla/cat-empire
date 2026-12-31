@@ -141,7 +141,7 @@ export const MOVES = [
     }
   },
   {
-    id: 'durak_play', title: 'Дурак: ход и ответ бота', then: ['Игры', 'Дурак › Играть · билет 1'], run: async (t) => {
+    id: 'durak_play', title: 'Дурак: ход и ответ бота', then: ['Игры', 'Дурак › Играть · билет 1', 'С ботом › Играть'], run: async (t) => {
       await t.step('Сыграть картой', () => t.tapDom('.mg-can'), [x.picture(0.003)], { film: true, wait: 4000 });
       await t.sleep(2500);
       await t.step('Закончить свой ход', () => t.tap(/^(Бито|Беру|Хватит)$/), [x.picture(0.003)], film);

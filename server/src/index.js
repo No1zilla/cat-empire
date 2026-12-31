@@ -19,6 +19,7 @@ import starsRouter from './routes/stars.js';
 import referralRouter from './routes/referral.js';
 import socialRouter from './routes/social.js';
 import subscriptionRouter from './routes/subscription.js';
+import durakRouter from './routes/durak.js';
 import pool from './db.js';
 import { createSocialRepo } from './services/socialRepo.js';
 import { sendReminders } from './services/reminders.js';
@@ -108,6 +109,8 @@ app.use('/api/referral', referralRouter);
 app.use('/api/social', socialRouter);
 // Состояние подписки VK: уведомления о ней приходят в тот же адрес, что и покупки.
 app.use('/api/subscription', subscriptionRouter);
+// Дурак вдвоём: сервер тасует и судит.
+app.use('/api/durak', durakRouter);
 
 app.use((req, res, next) => {
   if (!shouldProxyToPages(req)) return next();

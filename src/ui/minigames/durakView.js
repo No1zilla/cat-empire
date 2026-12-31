@@ -9,13 +9,44 @@ const RANKS = ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 const KEY = 'd';
 const BOT_DELAY = 700;
 
+export const face = (card) => cardFace(RANKS[rankOf(card)], suitOf(card));
+
+/** Свои карты по порядку: масти вместе, козыри в конце. */
+export const sortHand = (cards, trump) => {
+  const order = (c) => rankOf(c) + (suitOf(c) === trump ? 100 : suitOf(c) * 10);
+  return [...cards].sort((a, b) => order(a) - order(b));
+};
+
+/** Сукно: колода с козырем и пары на столе. Общее с игрой против человека. */
+export function feltNode({ deckCount, trumpCard, trump, table }) {
+  const felt = el('div', 'mg-felt');
+  const stock = el('div', 'mg-stock');
+  if (deckCount) {
+    const top = face(trumpCard);
+    top.classList.add('mg-trump');
+    stock.append(top);
+    if (deckCount > 1) stock.append(cardBack());
+    stock.append(el('small', 'mg-count', String(deckCount)));
+  } else {
+    stock.append(el('span', 'mg-trumpmark', ['♥\uFE0E', '♦\uFE0E', '♣\uFE0E', '♠\uFE0E'][trump]));
+  }
+  const pairs = el('div', 'mg-pairs');
+  table.forEach((p) => {
+    const pair = el('div', 'mg-pair');
+    pair.append(face(p.a));
+    if (p.d !== null) pair.append(face(p.d));
+    pairs.append(pair);
+  });
+  felt.append(stock, pairs);
+  return felt;
+}
+
 export function openDurak(shell) {
   let session = loadSession(KEY);
   let hint = null;
   let timer = null;
 
   const save = () => saveSession(KEY, session);
-  const face = (card) => cardFace(RANKS[rankOf(card)], suitOf(card));
   // Окно могли закрыть или уйти в другой экран, пока бот «думал».
   const onScreen = () => shell.open && shell.body.classList.contains('mg-durak');
 
@@ -80,25 +111,7 @@ export function openDurak(shell) {
     s.hands[1].forEach((card) => botHand.append(session.peek ? face(card) : cardBack('')));
     bot.append(who, botHand, el('b', 'mg-botcount', String(s.hands[1].length)));
 
-    const felt = el('div', 'mg-felt');
-    const stock = el('div', 'mg-stock');
-    if (s.deck.length) {
-      const trump = face(s.trumpCard);
-      trump.classList.add('mg-trump');
-      stock.append(trump);
-      if (s.deck.length > 1) stock.append(cardBack());
-      stock.append(el('small', 'mg-count', String(s.deck.length)));
-    } else {
-      stock.append(el('span', 'mg-trumpmark', ['♥\uFE0E', '♦\uFE0E', '♣\uFE0E', '♠\uFE0E'][s.trump]));
-    }
-    const pairs = el('div', 'mg-pairs');
-    s.table.forEach((p) => {
-      const pair = el('div', 'mg-pair');
-      pair.append(face(p.a));
-      if (p.d !== null) pair.append(face(p.d));
-      pairs.append(pair);
-    });
-    felt.append(stock, pairs);
+    const felt = feltNode({ deckCount: s.deck.length, trumpCard: s.trumpCard, trump: s.trump, table: s.table });
 
     const status = el('p', 'mg-status',
       s.winner !== null ? '' :
@@ -106,8 +119,7 @@ export function openDurak(shell) {
           s.attacker === 0 ? (s.taking ? 'Бот берёт: подкинь ещё или жми «Хватит»' : s.table.length ? 'Подкинь или «Бито»' : 'Твой ход') : 'Отбивайся');
 
     const hand = el('div', 'mg-hand mg-myhand');
-    const order = (c) => rankOf(c) + (suitOf(c) === s.trump ? 100 : suitOf(c) * 10);
-    [...s.hands[0]].sort((a, b) => order(a) - order(b)).forEach((card) => {
+    sortHand(s.hands[0], s.trump).forEach((card) => {
       const node = face(card);
       const move = moves.find((m) => m.card === card);
       if (move) {

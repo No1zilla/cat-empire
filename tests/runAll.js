@@ -40,6 +40,7 @@ import runMinigamesTests from './unit/minigames.test.js';
 import { runSubscriptionTests } from './unit/subscription.test.js';
 import { runTreasuryTests } from './unit/treasury.test.js';
 import { runKlondikeCupTests } from './unit/klondikeCup.test.js';
+import runDurakOnlineTests from './unit/durakOnline.test.js';
 
 console.log('🚀 ЗАПУСК ПОЛНОЙ ПРОГРАММНОЙ СЮИТЫ АВТО-ТЕСТОВ (ФАЗА 3)...');
 console.log('----------------------------------------------------');
@@ -88,6 +89,7 @@ async function main() {
     await runSubscriptionTests();
     await runTreasuryTests();
     await runKlondikeCupTests();
+    await runDurakOnlineTests();
     console.log('----------------------------------------------------');
     console.log('🎉 ВСЕ ПРОГРАММНЫЕ АВТО-ТЕСТЫ УСПЕШНО ПРОЙДЕНЫ! (100% GREEN)');
   } catch (error) {
