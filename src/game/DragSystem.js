@@ -1,4 +1,4 @@
-import { Graphics, Container, Text, TextStyle, GraphicsContext } from 'pixi.js';
+import { Graphics, Container, BitmapText, TextStyle, GraphicsContext } from 'pixi.js';
 import { CONFIG } from '../config.js';
 import { getPlatform } from '../platform/index.js';
 
@@ -13,6 +13,17 @@ function sparkContext(kind) {
   return sparks[kind];
 }
 
+// Буквы берутся из общего атласа (как уровень на коте): новая надпись Text на каждое слияние
+// заново рисовала картинку и грузила её в видеокарту.
+const COMBO_STYLE = new TextStyle({
+  fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
+  fontSize: 16,
+  fontWeight: 'bold',
+  fill: '#FFD15C',
+  // Без размытия: в атласе оно обрезается по краю буквы.
+  dropShadow: { color: '#000000', alpha: 0.7, blur: 0, distance: 1.5 }
+});
+
 export class DragSystem {
   constructor(app, grid, mergeEngine, onStateChange) {
     this.app = app;
@@ -25,6 +36,11 @@ export class DragSystem {
     this.platform = getPlatform();
     this._comboCount = 0;
     this._lastMergeAt = 0;
+
+    // Эффекты слияния в своей группе отрисовки: кольцо перерисовывается каждый кадр, а без группы
+    // Pixi из-за этого каждый кадр заново собирал всю сцену.
+    this._fx = new Container({ isRenderGroup: true });
+    this._fx.eventMode = 'none';
 
     this._pointerStart = { x: 0, y: 0 };
     this._hasMoved = false;
@@ -294,6 +310,9 @@ export class DragSystem {
     const centerX = pos.x + cardSize / 2;
     const centerY = pos.y + cardSize / 2;
 
+    // Поверх котов, добавленных после прошлого эффекта.
+    this.grid.addChild(this._fx);
+
     const now = Date.now();
     this._comboCount = (now - this._lastMergeAt < 2200) ? (this._comboCount + 1) : 1;
     this._lastMergeAt = now;
@@ -303,7 +322,7 @@ export class DragSystem {
 
     // 2. Золотая кольцевая ударная волна (Golden Shockwave Ring)
     const shockwave = new Graphics();
-    this.grid.addChild(shockwave);
+    this._fx.addChild(shockwave);
     const swStart = Date.now();
     const animShockwave = () => {
       const elapsed = Date.now() - swStart;
@@ -324,7 +343,7 @@ export class DragSystem {
     const flash = new Graphics();
     flash.circle(centerX, centerY, cardSize / 2 + 10);
     flash.fill({ color: 0xffffff, alpha: 0.9 });
-    this.grid.addChild(flash);
+    this._fx.addChild(flash);
 
     const startTime = Date.now();
     const flashDuration = 250;
@@ -342,7 +361,7 @@ export class DragSystem {
     requestAnimationFrame(animateFlash);
 
     const particleContainer = new Container();
-    this.grid.addChild(particleContainer);
+    this._fx.addChild(particleContainer);
 
     const particleCount = 12;
     const particles = [];
@@ -407,19 +426,10 @@ export class DragSystem {
   }
 
   _showCombo(x, y) {
-    const combo = new Text({
-      text: `COMBO x${this._comboCount}!`,
-      style: new TextStyle({
-        fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-        fontSize: 16,
-        fontWeight: 'bold',
-        fill: '#FFD15C',
-        dropShadow: { color: '#000000', alpha: 0.7, blur: 3, distance: 1 }
-      })
-    });
+    const combo = new BitmapText({ text: `COMBO x${this._comboCount}!`, style: COMBO_STYLE });
     combo.anchor.set(0.5);
     combo.position.set(x, y - 28);
-    this.grid.addChild(combo);
+    this._fx.addChild(combo);
 
     const start = performance.now();
     const tick = () => {
