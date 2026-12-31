@@ -3,7 +3,7 @@
  * поэтому правила проверяются корневыми тестами без базы.
  */
 import {
-  weekId, weekStart, WEEK_MS, prideName, emblemIndex, PRIDE_LIMIT, clampScore, tournamentReward,
+  weekId, weekStart, WEEK_MS, prideName, emblemIndex, PRIDE_LIMIT, clampScore, scoreLimit, tournamentReward,
   CHAT_PHRASES, CHAT_PAUSE_MS, FRIEND_GIFTS_PER_DAY
 } from '../utils/social.js';
 
@@ -73,8 +73,9 @@ export function createSocialService(repo) {
     /** Клиент шлёт итог недели, а не прибавку: повтор запроса ничего не удваивает. */
     async submitScore(key, { week, score }, now = Date.now()) {
       if (Number(week) !== weekId(now)) return { ok: false, reason: 'old_week' };
-      const value = clampScore(score, now);
-      await repo.saveScore(weekId(now), key, value);
+      const prev = await repo.scoreRow(weekId(now), key);
+      const value = Math.min(clampScore(score, now), scoreLimit(prev, now));
+      await repo.saveScore(weekId(now), key, value, now);
       return { ok: true, score: value };
     },
 

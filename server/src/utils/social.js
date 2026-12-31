@@ -38,6 +38,18 @@ export function clampScore(score, now = Date.now()) {
   return Math.max(0, Math.min(cap, Math.floor(Number(score) || 0)));
 }
 
+/**
+ * Между двумя отправками очки растут не быстрее игры, а простой копит запас не больше
+ * десяти минут: иначе одна строка в консоли сразу даёт первое место.
+ */
+export const SCORE_WINDOW_MS = 10 * 60 * 1000;
+
+export function scoreLimit(prev, now = Date.now()) {
+  const since = Math.max(0, now - (prev ? prev.at : weekStart(weekId(now))));
+  const grown = Math.floor(Math.min(since, SCORE_WINDOW_MS) / 1000 * MAX_POINTS_PER_SECOND);
+  return (prev ? prev.score : 0) + grown + 100;
+}
+
 export const MIN_SCORE_FOR_REWARD = 20;
 
 /** Чат прайда — только готовые фразы: свободный текст потребовал бы модерации. */

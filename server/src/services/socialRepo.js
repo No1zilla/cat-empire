@@ -20,6 +20,10 @@ export function createSocialRepo(pool) {
         [week, key, score]
       );
     },
+    async scoreRow(week, key) {
+      const row = await one('SELECT score, updated_at FROM weekly_scores WHERE week = $1 AND user_key = $2', [week, key]);
+      return row ? { score: row.score, at: new Date(row.updated_at).getTime() } : null;
+    },
     async topScores(week, limit) {
       const { rows } = await q(
         `SELECT r.key, r.score, ${PERSON} FROM (${SCORED}) r

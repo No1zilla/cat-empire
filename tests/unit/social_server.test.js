@@ -21,10 +21,11 @@ function memoryRepo() {
     .map((s, i) => ({ key: s.key, score: s.score, rank: i + 1 }));
 
   return {
-    async saveScore(week, key, score) {
+    async saveScore(week, key, score, at) {
       const id = `${week}:${key}`;
-      if (!scores.has(id) || scores.get(id).score < score) scores.set(id, { week, key, score });
+      if (!scores.has(id) || scores.get(id).score < score) scores.set(id, { week, key, score, at });
     },
+    async scoreRow(week, key) { return scores.get(`${week}:${key}`) || null; },
     async topScores(week, limit) { return ranked(week).slice(0, limit); },
     async rankOf(week, key) { return ranked(week).find((r) => r.key === key) || null; },
     async prideOf(key) { return members.get(key) || null; },
@@ -91,6 +92,11 @@ export async function runSocialServerTests() {
   assert.deepStrictEqual(state.top.map((p) => [p.id, p.score]), [['2', 90], ['1', 40]]);
   assert.strictEqual(state.me.rank, 2);
   assert.strictEqual(server.clampScore(1e9, server.weekStart(server.weekId(now)) + 10_000), 130, 'Рост очков ограничен');
+
+  const fresh = createSocialService(memoryRepo());
+  const cheat = await fresh.submitScore('9', { week: weekId(now), score: 200000 }, now);
+  assert.strictEqual(cheat.score, 1900, 'Первое же место строкой из консоли не взять');
+  assert.strictEqual((await fresh.submitScore('9', { week: weekId(now), score: 200000 }, now + 30000)).score, 2090);
 
   const made = await service.createPride('1', { first: 0, second: 0, emblem: 2 }, now);
   assert.strictEqual(made.ok, true);

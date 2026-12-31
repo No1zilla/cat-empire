@@ -130,6 +130,8 @@ export class UserService {
   }) {
     const vkId = String(vkUserId);
     const now  = Math.floor(Date.now() / 1000);
+    // Выше пятнадцатого уровня котов в игре нет: такое число пришло не из игры.
+    if (maxCatLevel !== undefined) maxCatLevel = Math.min(15, Math.max(1, Math.floor(Number(maxCatLevel) || 1)));
     const existing = await this.getOrCreateUser(vkId, { skipFloor: Boolean(isReset) });
     const storedLvl = Number(existing && existing.maxCatLevel) || 1;
     if (!isReset && maxCatLevel !== undefined && (Number(maxCatLevel) || 1) < storedLvl) {
