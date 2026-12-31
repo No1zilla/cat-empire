@@ -118,6 +118,24 @@ async function initDB() {
     );
   `);
 
+  // Подписки VK. Пишутся уведомлением об оплате, читаются игрой (routes/subscription.js).
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS vk_subscriptions (
+      subscription_id BIGINT NOT NULL,
+      test            BOOLEAN NOT NULL DEFAULT FALSE,
+      user_key        TEXT NOT NULL,
+      item_id         TEXT NOT NULL,
+      status          TEXT NOT NULL,
+      pending_cancel  BOOLEAN NOT NULL DEFAULT FALSE,
+      next_bill_time  BIGINT NOT NULL DEFAULT 0,
+      price           INTEGER NOT NULL DEFAULT 0,
+      cancel_reason   TEXT NOT NULL DEFAULT '',
+      updated_at      TIMESTAMPTZ DEFAULT NOW(),
+      PRIMARY KEY (subscription_id, test)
+    );
+    CREATE INDEX IF NOT EXISTS idx_vk_subscriptions_user ON vk_subscriptions(user_key);
+  `);
+
   // Таблица аналитических событий (TASK-066)
   await pool.query(`
     CREATE TABLE IF NOT EXISTS analytics_events (

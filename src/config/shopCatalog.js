@@ -79,6 +79,14 @@ export const OFFERS = {
   }
 };
 
+/**
+ * Подписка VK с автопродлением. Не в OFFERS: это не разовая покупка, и в Telegram её нет.
+ * Цена и срок повторены в server/src/utils/vkSubscriptions.js.
+ */
+export const SUBSCRIPTION = {
+  id: 'sub_royal_30', title: 'Царская подписка', votes: 15, days: 30, rubiesPerDay: 15, icon: 'crown'
+};
+
 export const ALL_PRODUCTS = [...RUBY_PACKS, ...Object.values(OFFERS)];
 
 export function getProduct(id) {

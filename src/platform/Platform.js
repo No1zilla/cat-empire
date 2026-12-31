@@ -41,7 +41,8 @@ export class Platform {
       invite: false,
       wallPost: false,
       community: false,
-      haptics: false
+      haptics: false,
+      subscriptions: false
     };
   }
 
@@ -108,6 +109,15 @@ export class Platform {
    */
   async purchase() {
     return { ok: false, unavailable: true };
+  }
+
+  /**
+   * Окно подписки: оформить, отменить или возобновить.
+   * @param {'create'|'cancel'|'resume'} action
+   * @returns {Promise<{ok?: boolean, cancelled?: boolean, unavailable?: boolean}>}
+   */
+  async subscription() {
+    return { unavailable: true };
   }
 
   /** Поделиться ссылкой на игру. */

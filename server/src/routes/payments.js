@@ -6,8 +6,15 @@ import {
   isVkChargeNotification,
   normalizeVkPaymentParams
 } from '../utils/vkPayments.js';
+import {
+  getSubscription,
+  isVkSubscriptionNotification,
+  processVkSubscriptionNotification
+} from '../utils/vkSubscriptions.js';
+import { createSubscriptionRepo } from '../services/subscriptionRepo.js';
 
 const router = Router();
+const subscriptions = createSubscriptionRepo(pool);
 
 export function coerceVkPaymentContentType(req, _res, next) {
   const path = String(req.path || '');
@@ -33,10 +40,7 @@ export function isVkPaymentPayload(req) {
   return Boolean(params.notification_type || params.item || params.item_id);
 }
 
-export function replyVkPayment(req, res) {
-  const params = collectParams(req);
-  const secret = process.env.VK_APP_SECRET || process.env.VK_SECRET || '';
-  const payload = handleVkPaymentNotification(params, secret);
+function sendVkReply(res, params, payload) {
   const kind = payload.response ? 'ok' : `err:${payload.error && payload.error.error_code}`;
   console.log(
     '[vk-pay]',
@@ -46,16 +50,53 @@ export function replyVkPayment(req, res) {
   );
   res.set('Content-Type', 'application/json; charset=utf-8');
   res.status(200).send(JSON.stringify(payload));
-  if (payload.response && isVkChargeNotification(params)) {
-    recordVkCharge(params).catch((err) => {
-      console.warn('[vk-pay] analytics insert failed:', err && err.message);
-    });
+  return res;
+}
+
+const logAnalyticsFailure = (err) => console.warn('[vk-pay] analytics insert failed:', err && err.message);
+
+export async function replyVkSubscription(params, secret, res) {
+  const { reply, record } = await processVkSubscriptionNotification(params, secret, subscriptions.save);
+  sendVkReply(res, params, reply);
+  // Деньги приходят только с первым уведомлением: продления VK не присылает.
+  if (record && record.status === 'chargeable') {
+    insertCharge(buildSubscriptionChargeEvent(record)).catch(logAnalyticsFailure);
   }
   return res;
 }
 
-async function recordVkCharge(params) {
-  const event = buildChargeAnalyticsEvent(params);
+function buildSubscriptionChargeEvent(record) {
+  const orderId = `sub-${record.subscriptionId}`;
+  return {
+    event: 'iap_purchase_completed',
+    user_id: record.userKey,
+    session_id: `vk-${orderId}`,
+    platform: 'vk',
+    props: {
+      pack: record.itemId,
+      order_id: orderId,
+      status: record.status,
+      rubies: 0,
+      votes: record.price || getSubscription(record.itemId).price,
+      test: record.test,
+      source: 'vk_callback'
+    }
+  };
+}
+
+export function replyVkPayment(req, res) {
+  const params = collectParams(req);
+  const secret = process.env.VK_APP_SECRET || process.env.VK_SECRET || '';
+  if (isVkSubscriptionNotification(params)) return replyVkSubscription(params, secret, res);
+  const payload = handleVkPaymentNotification(params, secret);
+  sendVkReply(res, params, payload);
+  if (payload.response && isVkChargeNotification(params)) {
+    insertCharge(buildChargeAnalyticsEvent(params)).catch(logAnalyticsFailure);
+  }
+  return res;
+}
+
+async function insertCharge(event) {
   if (!event || !pool || !process.env.DATABASE_URL) return;
   const orderId = String(event.props.order_id || '');
   const exists = await pool.query(

@@ -40,7 +40,8 @@ export class VkPlatform extends Platform {
       invite: true,
       wallPost: true,
       community: Boolean(this.groupId),
-      haptics: true
+      haptics: true,
+      subscriptions: true
     };
   }
 
@@ -96,6 +97,10 @@ export class VkPlatform extends Platform {
     if (res.unavailable) return { ok: false, unavailable: true };
     if (!res.success) return { ok: false };
     return { ok: true, orderId: res.orderId || `${itemId}:${Date.now()}`, res: res.res };
+  }
+
+  async subscription(action, params) {
+    return this.service.showSubscriptionBox(action, params);
   }
 
   async share(link) {

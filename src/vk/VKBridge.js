@@ -435,6 +435,20 @@ export class VKService {
     }
   }
 
+  /** Окно подписки VK. Что вернул мост, не описано: правду о подписке знает только наш сервер. */
+  async showSubscriptionBox(action, params = {}) {
+    try {
+      if (!this.bridge || typeof this.bridge.send !== 'function' || !isVkEnvironment()) {
+        return { unavailable: true };
+      }
+      const res = await this.bridge.send('VKWebAppShowSubscriptionBox', { action, ...params });
+      return { ok: !(res && res.success === false), cancelled: Boolean(res && res.success === false) };
+    } catch (e) {
+      console.warn('⚠️ VKWebAppShowSubscriptionBox error/cancelled:', e);
+      return { ok: false, cancelled: isVkUserCancel(e) };
+    }
+  }
+
   // TASK-015B: Тактильная отдача (вибрация VK Haptics)
   triggerHaptic(style = 'medium') {
     try {

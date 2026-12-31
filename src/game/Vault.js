@@ -16,6 +16,10 @@ import { FREE_TICKETS_PER_DAY } from '../config/minigames.js';
 const LOCAL_KEY = 'cat_empire_vault_v1';
 export const CLOUD_KEY = 'cat_empire_vault';
 export const PIGGY_CAP = 150;
+/** Сколько верим последнему «действует» от сервера, пока он молчит. */
+export const SUB_CACHE_MS = 3 * 24 * 60 * 60 * 1000;
+/** Что подписка даёт, пока действует. Купленное навсегда это не заменяет. */
+const SUB_PERKS = ['auto', 'noads'];
 
 const fresh = () => ({
   v: 1,
@@ -34,7 +38,9 @@ const fresh = () => ({
   // first — день первого запуска; daily — когда куплена сделка дня; ads — награды «без рекламы» за день.
   days: { first: '', daily: '', adDay: '', ads: 0 },
   cups: [],
-  notify: ''
+  notify: '',
+  // at — когда сервер отвечал в последний раз; paid — за какой день уже выданы рубины.
+  sub: { at: 0, until: 0, id: '', pendingCancel: false, next: 0, paid: '' }
 });
 
 export const NO_ADS_PER_DAY = 10;
@@ -60,6 +66,7 @@ function shape(raw) {
     week: { ...base.week, ...(raw.week || {}) },
     games: { ...base.games, ...(raw.games || {}) },
     days: { ...base.days, ...(raw.days || {}) },
+    sub: { ...base.sub, ...(raw.sub || {}) },
     cups: raw.cups || []
   };
 }
@@ -113,6 +120,12 @@ export function mergeVaults(a, b) {
     ads: x.days.adDay === y.days.adDay ? Math.max(x.days.ads, y.days.ads) : later.ads
   };
 
+  // Подписка — единственное, что может кончиться: верим свежему ответу сервера, а не «большему».
+  const sub = {
+    ...(x.sub.at >= y.sub.at ? x.sub : y.sub),
+    paid: x.sub.paid > y.sub.paid ? x.sub.paid : y.sub.paid
+  };
+
   return {
     v: 1,
     perm: {
@@ -133,7 +146,8 @@ export function mergeVaults(a, b) {
     games,
     days,
     cups: union(x.cups, y.cups),
-    notify: [x.notify, y.notify].includes('on') ? 'on' : x.notify || y.notify || ''
+    notify: [x.notify, y.notify].includes('on') ? 'on' : x.notify || y.notify || '',
+    sub
   };
 }
 
@@ -206,8 +220,44 @@ export class VaultService {
     return true;
   }
 
+  /** Действует ли улучшение: куплено навсегда или даётся подпиской. */
   has(perm) {
+    return this.owns(perm) || (SUB_PERKS.includes(perm) && this.subActive());
+  }
+
+  /** Куплено навсегда. Лавка смотрит сюда: подписчик может купить насовсем. */
+  owns(perm) {
     return Boolean(this.data.perm[perm]);
+  }
+
+  subActive(now = Date.now()) {
+    return this.data.sub.until > now;
+  }
+
+  /** Ответ сервера о подписке. Молчание сервера сюда не попадает: остаётся прежнее. */
+  setSubscription({ active, subscriptionId, pendingCancel, nextBillTime } = {}, now = Date.now()) {
+    const next = active ? (Number(nextBillTime) || 0) * 1000 : 0;
+    let until = active ? now + SUB_CACHE_MS : 0;
+    // Отменённая не переживает оплаченный срок, даже если сервер потом не ответит.
+    if (active && pendingCancel && next) until = Math.min(until, next);
+    this.data.sub = {
+      at: now,
+      until,
+      id: active ? String(subscriptionId || '') : '',
+      pendingCancel: Boolean(active && pendingCancel),
+      next,
+      paid: this.data.sub.paid
+    };
+    this._touch();
+  }
+
+  /** true один раз в день, пока подписка действует. Перевод часов назад второй раз не даст. */
+  takeSubRubies(now = Date.now()) {
+    const today = getLocalDateKey(now);
+    if (!this.subActive(now) || this.data.sub.paid >= today) return false;
+    this.data.sub.paid = today;
+    this._touch();
+    return true;
   }
 
   grantPerm(perm) {

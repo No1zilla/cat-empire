@@ -271,6 +271,11 @@ export async function saveProgress(data) {
   }
 }
 
+/** Состояние подписки VK. null — сервер не ответил или не поверил подписи запуска. */
+export async function fetchSubscription() {
+  return apiRequest('/subscription', { method: 'GET' });
+}
+
 /**
  * Получение таблицы лидеров
  */
