@@ -133,15 +133,21 @@ class Tester {
   /** Первая карта косынки, которую игра разрешает переложить: в указанную точку или на её место. */
   async dragCard(point) {
     const move = await this.page.evaluate(() => {
-      const value = (n) => { const t = n.querySelector('.mg-corner').textContent; return { r: ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].indexOf(t.slice(0, -2)), red: n.classList.contains('red') }; };
+      // Карта 0..51: масть = id / 13 (первые две красные), ранг = id % 13.
+      const value = (n) => { const id = Number(n.dataset.id); return { r: id % 13, red: id < 26 }; };
       const mid = (n) => { const b = n.getBoundingClientRect(); return [b.x + b.width / 2, b.y + 14]; };
-      const cols = [...document.querySelectorAll('.mg-pilecol')];
-      const open = (c) => [...c.children].filter((n) => !n.classList.contains('mg-back'));
-      for (const from of cols) for (const to of cols) {
-        const card = open(from)[0]; const base = open(to).at(-1);
-        if (from === to || !card || !base) continue;
-        const a = value(card); const b = value(base);
-        if (a.red !== b.red && a.r === b.r - 1) return { from: mid(card), to: [mid(base)[0], mid(base)[1] + 30] };
+      const top = document.querySelector('.kl-slot[data-from="d"]').getBoundingClientRect().bottom;
+      const cols = new Map();
+      [...document.querySelectorAll('.kl-card.up')].forEach((n) => {
+        const b = n.getBoundingClientRect();
+        if (n.hidden || b.top < top) return;
+        const x = Math.round(b.x);
+        cols.set(x, [...(cols.get(x) || []), n].sort((a, c) => a.getBoundingClientRect().y - c.getBoundingClientRect().y));
+      });
+      for (const from of cols.values()) for (const to of cols.values()) {
+        if (from === to) continue;
+        const a = value(from[0]); const b = value(to.at(-1));
+        if (a.red !== b.red && a.r === b.r - 1) return { from: mid(from[0]), to: [mid(to.at(-1))[0], mid(to.at(-1))[1] + 30] };
       }
       return null;
     });

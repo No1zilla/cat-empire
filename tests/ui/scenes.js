@@ -288,24 +288,29 @@ export const SCENES = [
     }
   },
   {
-    id: 'klondike', title: 'Косынка', then: ['Игры', 'Косынка › Играть · билет 1'], rules: {
+    id: 'klondike_menu', title: 'Косынка: с кем играть', then: ['Игры', 'Косынка › Играть · билет 1'], rules: {
+      Назад: [x.opens('HTML: Игры')], 'С живым игроком › Найти': [x.shows('Ищем соперника…')], 'Одному › Играть · билет 1': [x.shows('Ход назад')]
+    }
+  },
+  {
+    id: 'klondike', title: 'Косынка', then: ['Игры', 'Косынка › Играть · билет 1', 'Одному › Играть · билет 1'], rules: {
       Назад: [x.opens('HTML: Игры')], 'Топ ›': [x.opens(CUP), x.shows('Таблица недели'), x.yard('/klondike/state')], 'Ход назад (3)': [x.shows('Ход назад (3)')], [`Подсказка · руб. ${PRICES.hint}`]: [x.gems(-PRICES.hint), x.picture(0.0005)],
       [`Джокер · руб. ${PRICES.joker}`]: [x.gems(-PRICES.joker), x.picture()], 'Новый · билет 1': [x.says('Бросить расклад?')]
     }
   },
   {
-    id: 'klondike_sheet', title: 'Косынка: новый расклад?', then: ['Игры', 'Косынка › Играть · билет 1', 'Новый · билет 1'], rules: {
+    id: 'klondike_sheet', title: 'Косынка: новый расклад?', then: ['Игры', 'Косынка › Играть · билет 1', 'Одному › Играть · билет 1', 'Новый · билет 1'], rules: {
       'Да, новый': [x.hides('Бросить расклад?'), x.picture(0.02)], 'Играю дальше': [x.hides('Бросить расклад?')]
     }
   },
   {
-    id: 'klondike_cup', title: 'Косынка: турнир', then: ['Игры', 'Косынка › Играть · билет 1', 'Топ ›'], rules: {
+    id: 'klondike_cup', title: 'Косынка: турнир', then: ['Игры', 'Косынка › Играть · билет 1', 'Одному › Играть · билет 1', 'Топ ›'], rules: {
       Назад: [x.opens('HTML: Косынка'), x.shows('Ход назад (3)')], 'Продолжить расклад': [x.opens('HTML: Косынка')],
       [cupTickets]: [x.gems(-TICKET_PACK.cost), x.says('Билетов добавлено')], Забрать: [x.yard('/klondike/claim'), x.gems(30)]
     }
   },
   {
-    id: 'klondike_cup_offline', title: 'Косынка: турнир без связи', before: 'window.__ui.cupOffline = true', then: ['Игры', 'Косынка › Играть · билет 1', 'Топ ›'], rules: {
+    id: 'klondike_cup_offline', title: 'Косынка: турнир без связи', before: 'window.__ui.cupOffline = true', then: ['Игры', 'Косынка › Играть · билет 1', 'Одному › Играть · билет 1', 'Топ ›'], rules: {
       Назад: [x.opens('HTML: Косынка')], 'Продолжить расклад': [x.opens('HTML: Косынка')], [cupTickets]: [x.gems(-TICKET_PACK.cost)],
       Повторить: [x.shows('Нет связи с сервером'), x.yard('/klondike/state')]
     }

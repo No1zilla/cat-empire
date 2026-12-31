@@ -124,16 +124,16 @@ export const MOVES = [
     }
   },
   {
-    id: 'cards', title: 'Косынка: ходы картами', then: ['Игры', 'Косынка › Играть · билет 1'], run: async (t) => {
-      await t.step('Открыть карту из колоды', () => t.tapDom('.mg-row .mg-slot:last-child'), [x.picture(0.003)], film);
+    id: 'cards', title: 'Косынка: ходы картами', then: ['Игры', 'Косынка › Играть · билет 1', 'Одному › Играть · билет 1'], run: async (t) => {
+      await t.step('Открыть карту из колоды', () => t.tapDom('.kl-board [data-from="d"]'), [x.picture(0.003)], film);
       await t.step('Перетащить карту по подсказке решателя', () => t.dragCard(), [x.picture(0.003), x.shows('Ход назад (3)')], film);
       await t.step('Ход назад', () => t.tap('Ход назад (3)'), [x.says('Ход назад (2)'), x.picture(0.003)]);
       await t.step('Потянуть карту и бросить мимо: вернулась', () => t.dragCard([205, 700]), [x.shows('Ход назад (2)')], film);
     }
   },
   {
-    id: 'klondike_win', title: 'Косынка: победа идёт в турнир', save: { extra: { cat_empire_mg_k: almostWon() } }, then: ['Игры', 'Косынка › Дальше'], run: async (t) => {
-      await t.step('Последняя карта домой', () => t.tapDom('.mg-pilecol .mg-card'), [x.says('Пасьянс сошёлся'), x.says('В турнир: +150'), x.yard('/klondike/score'),
+    id: 'klondike_win', title: 'Косынка: победа идёт в турнир', save: { extra: { cat_empire_mg_k: almostWon() } }, then: ['Игры', 'Косынка › Дальше', 'Одному › Дальше'], run: async (t) => {
+      await t.step('Последняя карта домой', () => t.tapDom('.kl-card[data-id="51"]').then(() => t.sleep(3500)), [x.says('Пасьянс сошёлся'), x.says('В турнир: +150'), x.yard('/klondike/score'),
         x.stored('cat_empire_vault_v1', (v) => v.klondike.score === 150, 'очки турнира записаны')], film);
       await t.step('Из победы в таблицу', () => t.tap('Таблица турнира'), [x.opens('HTML: Турнир'), x.shows('Таблица недели')]);
       await t.step('Назад: стол, билет не потрачен', () => t.tap('Назад'), [x.opens('HTML: Косынка'), x.shows('Расклад собран'),

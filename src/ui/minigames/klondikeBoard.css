@@ -1,7 +1,8 @@
 /* Стол косынки. Фон — сукно с рамой, его края уводим за кромку окна, чтобы карты на неё не ложились. */
 .mg-klondike { padding: 8px 4px; gap: 8px; color: #fff; background: var(--felt, none) center / 114% 108% no-repeat, radial-gradient(120% 80% at 50% 25%, #35a06e, #14553a); }
 .mg-klondike > * { flex: none; }
-.mg-klondike > .kl-board { position: relative; flex: 1; min-height: 250px; touch-action: none; }
+/* z-index замыкает слои карт внутри стола: летящие в финале не должны ложиться поверх окна с призом. */
+.mg-klondike > .kl-board { position: relative; z-index: 0; flex: 1; min-height: 250px; touch-action: none; }
 .kl-defs { position: absolute; width: 0; height: 0; }
 
 .kl-card, .kl-slot { position: absolute; top: 0; left: 0; width: var(--cw); height: var(--ch); box-sizing: border-box; border-radius: calc(var(--cw) * .09); }
