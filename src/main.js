@@ -10,6 +10,7 @@ import { restoreTexts } from './utils/restoreTexts.js';
 import { attachBackdrop, paintBackdrop } from './ui/Backdrop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveProgress, claimReferral } from './api/client.js';
+import { eventTracker } from './analytics/EventTracker.js';
 import {
   readCssSafeArea,
   resolveViewInsets,
@@ -121,6 +122,7 @@ function withTimeout(promise, ms, label) {
 
 function showSplashRetry(error) {
   console.error('Ошибка при инициализации приложения:', error);
+  eventTracker.trackLoadFailed(error);
   if (error && error.message) {
     console.error('boot error:', error.message);
   }
@@ -331,6 +333,7 @@ async function initApp() {
   updateSplashProgress(100, 'Готово! 👑');
   // Скрывать сплэш строго после полной готовности сцены
   hideSplashScreen();
+  eventTracker.trackGameLoaded();
 
   // Второй раз сейф уже сверен с облаком: покупка с другого устройства тоже снимает баннер.
   if (platform.capabilities.banner && !vault.has('noads')) {

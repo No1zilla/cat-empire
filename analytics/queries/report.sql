@@ -125,3 +125,21 @@ FROM analytics_events WHERE event = 'session_start' GROUP BY 1 ORDER BY 2 DESC;
 SELECT (SELECT COUNT(*) FROM referrals) AS "приглашённых", (SELECT COUNT(*) FROM prides) AS "прайдов",
   (SELECT COUNT(*) FROM pride_members) AS "в прайдах", (SELECT COUNT(DISTINCT user_key) FROM weekly_scores) AS "в турнире",
   (SELECT COUNT(*) FROM reminders WHERE enabled) AS "включили напоминания", (SELECT COALESCE(SUM(total), 0) FROM reminders) AS "отправлено";
+
+\echo '\n=== 17. Вход новичков: открыл, загрузилось, тронул, соединил (с выкатки этих событий)'
+WITH since AS (SELECT MIN(created_at) AS t FROM analytics_events WHERE event = 'game_loaded'),
+fresh AS (SELECT user_id FROM analytics_events WHERE user_id IS NOT NULL GROUP BY user_id HAVING MIN(created_at) >= (SELECT t FROM since))
+SELECT COUNT(DISTINCT user_id) AS "открыли", COUNT(DISTINCT user_id) FILTER (WHERE event = 'game_loaded') AS "загрузилось",
+  COUNT(DISTINCT user_id) FILTER (WHERE event = 'first_touch') AS "тронули экран",
+  COUNT(DISTINCT user_id) FILTER (WHERE event = 'first_merge') AS "соединили",
+  COUNT(DISTINCT user_id) FILTER (WHERE event = 'load_failed') AS "не загрузилось"
+FROM analytics_events WHERE user_id IN (SELECT user_id FROM fresh);
+
+\echo '\n=== 18. Сколько грузится игра, секунд'
+SELECT ROUND((percentile_cont(0.5) WITHIN GROUP (ORDER BY (props->>'load_ms')::numeric) / 1000)::numeric, 1) AS "у половины быстрее",
+  ROUND((percentile_cont(0.9) WITHIN GROUP (ORDER BY (props->>'load_ms')::numeric) / 1000)::numeric, 1) AS "у девяти из десяти быстрее"
+FROM analytics_events WHERE event = 'game_loaded';
+
+\echo '\n=== 19. Ошибки у игроков'
+SELECT event AS "что", props->>'message' AS "текст", COUNT(DISTINCT user_id) AS "людей", COUNT(*) AS "раз"
+FROM analytics_events WHERE event IN ('client_error', 'load_failed') GROUP BY 1, 2 ORDER BY 3 DESC, 4 DESC LIMIT 20;

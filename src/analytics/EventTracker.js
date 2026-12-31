@@ -56,8 +56,19 @@ const FLUSH_NOW = new Set([
   // Разовое за установку и начало оплаты — терять нельзя,
   // игрок часто уходит из игры сразу после них
   'first_merge',
-  'purchase_initiated'
+  'purchase_initiated',
+  // Где человек отвалился на входе: ждать с этими нельзя, он уже уходит
+  'game_loaded',
+  'load_failed',
+  'first_touch',
+  'client_error'
 ]);
+
+/** Ошибок за сессию не больше: одна в каждом кадре забила бы очередь. */
+const MAX_ERRORS = 5;
+
+/** Без хвостов адресов: в параметрах запуска лежат id игрока и подпись. */
+const cleanText = (value) => String(value || '').replace(/[?#][^\s):'"]*/g, '').slice(0, 200);
 
 export class EventTracker {
   constructor(userId = 'guest', platform = 'vk') {
@@ -106,6 +117,9 @@ export class EventTracker {
     window.addEventListener('pagehide', end);
     window.addEventListener('beforeunload', end);
     window.addEventListener('online', () => this.flush());
+    window.addEventListener('error', (e) => this.trackError('error', e.message, `${e.filename || ''}:${e.lineno || 0}`));
+    window.addEventListener('unhandledrejection', (e) => this.trackError('promise', e.reason?.message || e.reason));
+    window.addEventListener('pointerdown', () => this.trackFirstTouch(), { once: true, passive: true });
   }
 
   /**
@@ -265,6 +279,39 @@ export class EventTracker {
       reason: String(reason || 'unknown').slice(0, 40),
       ...(extra && typeof extra === 'object' ? extra : {})
     });
+  }
+
+  /** Заставка убрана, игра на экране. Без этого события session_start значит только «открыл». */
+  trackGameLoaded() {
+    this.track('game_loaded', { load_ms: typeof performance !== 'undefined' ? Math.round(performance.now()) : 0 });
+  }
+
+  trackLoadFailed(error) {
+    this.track('load_failed', {
+      message: cleanText(error?.message || error),
+      load_ms: typeof performance !== 'undefined' ? Math.round(performance.now()) : 0
+    });
+  }
+
+  trackError(kind, message, where = '') {
+    const text = cleanText(message);
+    this._errors = this._errors || new Set();
+    if (!text || this._errors.size >= MAX_ERRORS || this._errors.has(text)) return;
+    this._errors.add(text);
+    this.track('client_error', { kind, message: text, where: cleanText(where) });
+  }
+
+  /** Раз за установку: открыл и хотя бы тронул экран. */
+  trackFirstTouch() {
+    if (typeof localStorage === 'undefined') return;
+    const KEY = 'cat_empire_first_touch_done';
+    try {
+      if (localStorage.getItem(KEY)) return;
+      localStorage.setItem(KEY, '1');
+    } catch (e) {
+      return;
+    }
+    this.track('first_touch', { seconds_since_install: this._secondsSinceInstall() });
   }
 
   trackShopOpened(source = 'unknown') {
