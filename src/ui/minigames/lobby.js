@@ -2,6 +2,7 @@
 import { createShell, el, button, cardBack, loadSession } from './shell.js';
 import { openKlondike } from './klondikeView.js';
 import { openDurak } from './durakView.js';
+import { sendCupScore } from '../../game/klondikeCup.js';
 import { vault } from '../../game/Vault.js';
 import { publicAsset } from '../../utils/publicAsset.js';
 import { CARD_BACKS, FREE_TICKETS_PER_DAY, PRIZES, TICKET_PACK } from '../../config/minigames.js';
@@ -72,5 +73,7 @@ export function openGames(game) {
   shell.home = home;
   home();
   shell.track('minigames_opened');
+  // Победы без связи доезжают до турнира, когда игрок снова открывает игры.
+  sendCupScore();
   return shell;
 }

@@ -3,6 +3,16 @@ import * as x from './expect.js';
 
 const film = { film: true };
 
+/** Косынка за ход до победы: всё дома, кроме последнего короля. Раздана четыре минуты назад. */
+function almostWon() {
+  const suit = (i, n) => Array.from({ length: n }, (_, k) => i * 13 + k);
+  const state = {
+    stock: [], waste: [], draw: 1, f: [suit(0, 13), suit(1, 13), suit(2, 13), suit(3, 12)],
+    t: Array.from({ length: 7 }, (_, i) => ({ down: [], up: i ? [] : [51] }))
+  };
+  return { state, history: [], undos: 0, won: false, startedAt: Date.now() - 4 * 60000 };
+}
+
 export const MOVES = [
   {
     id: 'merge', title: 'Поле: ходы котами', save: { cats: [2, 2, 3, 4, 5, 6, 7, 8, 9, 3] }, run: async (t) => {
@@ -119,6 +129,15 @@ export const MOVES = [
       await t.step('Перетащить карту по подсказке решателя', () => t.dragCard(), [x.picture(0.003), x.shows('Ход назад (3)')], film);
       await t.step('Ход назад', () => t.tap('Ход назад (3)'), [x.says('Ход назад (2)'), x.picture(0.003)]);
       await t.step('Потянуть карту и бросить мимо: вернулась', () => t.dragCard([205, 700]), [x.shows('Ход назад (2)')], film);
+    }
+  },
+  {
+    id: 'klondike_win', title: 'Косынка: победа идёт в турнир', save: { extra: { cat_empire_mg_k: almostWon() } }, then: ['Игры', 'Косынка › Дальше'], run: async (t) => {
+      await t.step('Последняя карта домой', () => t.tapDom('.mg-pilecol .mg-card'), [x.says('Пасьянс сошёлся'), x.says('В турнир: +150'), x.yard('/klondike/score'),
+        x.stored('cat_empire_vault_v1', (v) => v.klondike.score === 150, 'очки турнира записаны')], film);
+      await t.step('Из победы в таблицу', () => t.tap('Таблица турнира'), [x.opens('HTML: Турнир'), x.shows('Таблица недели')]);
+      await t.step('Назад: стол, билет не потрачен', () => t.tap('Назад'), [x.opens('HTML: Косынка'), x.shows('Расклад собран'),
+        x.stored('cat_empire_vault_v1', (v, was) => v.games.free === was.games.free, 'билеты на месте')]);
     }
   },
   {

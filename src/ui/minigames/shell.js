@@ -119,9 +119,12 @@ export function createShell(game, onClose) {
     body,
     home: null,
     atHome: true,
+    /** Куда ведёт «назад» с вложенного экрана, если не в меню игр. */
+    up: null,
 
-    screen(name, { home = false, cls = '' } = {}) {
+    screen(name, { home = false, cls = '', up = null } = {}) {
       shell.atHome = home;
+      shell.up = up;
       title.textContent = name;
       body.className = `mg-body ${cls}`;
       body.replaceChildren();
@@ -129,6 +132,7 @@ export function createShell(game, onClose) {
     },
 
     back() {
+      if (shell.up) return shell.up();
       if (!shell.atHome && shell.home) return shell.home();
       shell.close();
     },
@@ -184,6 +188,13 @@ export function createShell(game, onClose) {
       persist();
       shell.refreshWallet();
       return `+${UIUtils.formatNumber(coins)} монет и ${xp} очков пропуска`;
+    },
+
+    /** Приз турнира: рубины сразу в кошелёк и в сохранение. */
+    addGems(amount) {
+      economy.addGems(amount);
+      persist();
+      shell.refreshWallet();
     },
 
     sheet(heading, text, actions) {

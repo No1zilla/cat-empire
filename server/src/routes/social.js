@@ -6,9 +6,12 @@ import { GUEST_VK_ID } from '../middleware/vkAuth.js';
 import { createSocialService } from '../services/socialService.js';
 import { createSocialRepo } from '../services/socialRepo.js';
 import { missionIds, reportMissions } from '../services/missions.js';
+import { createKlondikeCupService } from '../services/klondikeCupService.js';
+import { createKlondikeCupRepo } from '../services/klondikeCupRepo.js';
 
 const router = Router();
 const service = createSocialService(createSocialRepo(pool));
+const cup = createKlondikeCupService(createKlondikeCupRepo(pool));
 
 /** Гость без идентификатора не участвует: иначе все такие игроки слились бы в одного. */
 function handle(run) {
@@ -42,5 +45,8 @@ router.post('/missions', handle((key, req) => reportMissions(key, req.body?.ids,
 })));
 router.post('/gifts/claim', handle((key) => service.claimGifts(key)));
 router.post('/reward/claim', handle((key) => service.claimReward(key)));
+router.get('/klondike/state', handle((key) => cup.state(key)));
+router.post('/klondike/score', handle((key, req) => cup.submitScore(key, req.body || {})));
+router.post('/klondike/claim', handle((key) => cup.claim(key)));
 
 export default router;
