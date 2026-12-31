@@ -92,7 +92,8 @@ app.get('/', (req, res) => {
 // Подключение основных маршрутов API
 app.use('/api/user', userRouter);
 app.use('/api/leaderboard', leaderboardRouter);
-app.use('/api/events', eventsRouter);
+// Маячок при закрытии игры приходит как text/plain, разбирает его сам роут.
+app.use('/api/events', express.text({ type: 'text/plain' }), eventsRouter);
 app.use('/api/analytics', analyticsRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/payments', paymentsRouter);
