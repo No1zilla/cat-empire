@@ -236,7 +236,7 @@ export function probes() {
   });
 }
 
-/** Страница-аналитик: сравнивает кадры и рисует пометки. noise — второй кадр «до», чтобы отсеять анимацию. */
+/** Страница-аналитик: сравнивает кадры и рисует пометки. noise — ещё кадры «до», чтобы отсеять анимацию. */
 export async function analyze({ before, noise, after, tap, path, boxes }) {
   const load = async (b64) => createImageBitmap(await (await fetch(`data:image/jpeg;base64,${b64}`)).blob());
   const pixels = (img) => { const c = new OffscreenCanvas(img.width, img.height); const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height).data; };
@@ -270,7 +270,8 @@ export async function analyze({ before, noise, after, tap, path, boxes }) {
   if (after) {
     const B = await load(after);
     const a = pixels(A);
-    const moving = noise ? blocks(a, pixels(await load(noise))) : new Uint16Array(cols * rows);
+    const moving = new Uint16Array(cols * rows);
+    for (const frame of [noise].flat().filter(Boolean)) blocks(a, pixels(await load(frame))).forEach((n, i) => { moving[i] = Math.max(moving[i], n); });
     const diff = blocks(a, pixels(B));
     let changed = 0; let x1 = cols; let y1 = rows; let x2 = -1; let y2 = -1;
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {

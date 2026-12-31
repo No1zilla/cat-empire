@@ -6,6 +6,7 @@ import { Game } from './game/Game.js';
 import { vault } from './game/Vault.js';
 import { loadCatTextures } from './utils/catTextures.js';
 import { loadArt } from './utils/art.js';
+import { restoreTexts } from './utils/restoreTexts.js';
 import { attachBackdrop, paintBackdrop } from './ui/Backdrop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveProgress, claimReferral } from './api/client.js';
@@ -259,6 +260,7 @@ async function initApp() {
     applyCanvasFit(app);
     container.appendChild(app.canvas);
   }
+  restoreTexts(app);
 
   const userName = userInfo
     ? `${userInfo.firstName} ${userInfo.lastName}`.trim()

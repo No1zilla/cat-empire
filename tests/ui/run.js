@@ -16,7 +16,7 @@ import { chromium } from 'playwright';
 import { build } from 'vite';
 import { SCENES, player, ruleFor } from './scenes.js';
 import { MOVES } from './moves.js';
-import { describe, nothing } from './expect.js';
+import { describe, nothing, samePicture } from './expect.js';
 import { boot, probes, analyze, shrink } from './page.js';
 import { writeReport } from './report.js';
 
@@ -122,6 +122,14 @@ class Tester {
   async swipeDeck(dx) { const [x, y] = await this.place(/^Карточка кота 8$/); await this.drag([x, y], [x + dx, y]); }
   async tapDom(selector) { const b = await this.page.locator(selector).first().boundingBox(); await this.tapAt([b.x + b.width / 2, b.y + b.height / 2]); }
 
+  /** Телефон отнял у игры видеокарту и вернул. */
+  async loseVideo() {
+    await this.page.evaluate(() => { window.__video = window.game.app.renderer.gl.getExtension('WEBGL_lose_context'); window.__video.loseContext(); });
+    await sleep(500);
+    await this.page.evaluate(() => window.__video.restoreContext());
+    await sleep(1200);
+  }
+
   /** Первая карта косынки, которую игра разрешает переложить: в указанную точку или на её место. */
   async dragCard(point) {
     const move = await this.page.evaluate(() => {
@@ -149,7 +157,10 @@ class Tester {
     const known = this.errors.length;
     this.mark = {};
     const before = await this.state();
-    const [shotA, noise] = [await this.shot(), await (sleep(120).then(() => this.shot()))];
+    const shotA = await this.shot();
+    const noise = [];
+    // «Картинка такая же» требует знать весь размах дыхания котов, остальным хватает одного кадра.
+    for (let i = 0; i < (opts.expect.includes(samePicture) ? 14 : 1); i++) { await sleep(120); noise.push(await this.shot()); }
     const frames = [];
     let filming = Boolean(opts.film);
     const camera = (async () => { while (filming && frames.length < 40) { frames.push(await this.shot()); await sleep(60); } })();

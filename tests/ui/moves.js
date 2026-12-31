@@ -44,6 +44,16 @@ export const MOVES = [
     }
   },
   {
+    id: 'video_lost', title: 'Телефон отнял видеокарту и вернул', run: async (t) => {
+      await t.step('Главный экран: картинки и надписи на месте', () => t.loseVideo(), [x.samePicture, x.sameCats], film);
+      await t.step('Открыть лавку', () => t.tap('Лавка'), [x.opens('ЛАВКА ИМПЕРИИ')]);
+      await t.sleep(900);
+      await t.step('Открытое окно: картинки и надписи на месте', () => t.loseVideo(), [x.samePicture], film);
+      await t.step('Закрыть лавку', () => t.tap('Крестик'), [x.closes('ЛАВКА ИМПЕРИИ')]);
+      await t.step('Второй раз подряд', () => t.loseVideo(), [x.samePicture]);
+    }
+  },
+  {
     id: 'boost_start', title: 'Вход в игру, когда идёт ускорение ×2', live: true, save: { extra: { cat_empire_booster_expires_at: String(Date.now() + 36e5) } }, run: async (t) => {
       await t.step('Игра открылась, доход капает', () => t.sleep(2200), [x.coinsUp(1000), x.sameCats]);
     }

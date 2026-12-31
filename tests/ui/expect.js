@@ -28,6 +28,7 @@ export const vk = (name, params = '') => make(`вызван VK: ${name}${params 
 export const yard = (path) => make(`серверу ушёл запрос ${path}`, (b, a) => a.server.slice(b.server.length).includes(path));
 export const stored = (key, test, text) => make(text, (b, a) => { try { return test(JSON.parse(a.saved[key]), JSON.parse(b.saved[key] || 'null')); } catch { return false; } });
 export const picture = (share = 0.002) => make(`картинка изменилась хотя бы на ${share * 100}%`, (b, a, px) => px.share >= share);
+export const samePicture = make('картинка такая же, как была', (b, a, px) => px.share < 0.002);
 export const nothing = make('ничего не произошло: кнопка неактивна', (b, a) => a.gems === b.gems && a.coins === b.coins && a.windows.join() === b.windows.join() && a.cats.join() === b.cats.join() && a.calls.filter((c) => !/Storage|Tapt|Track/.test(c)).length === b.calls.filter((c) => !/Storage|Tapt|Track/.test(c)).length);
 
 /** Разбор разницы человеческими словами. */
