@@ -7,6 +7,9 @@
 import { RUBY_PACKS, OFFERS, votesWord } from '../../src/config/shopCatalog.js';
 import { RUBY_SINKS } from '../../src/config/rewards.js';
 import { CARD_BACKS, PRICES } from '../../src/config/minigames.js';
+import { weekId } from '../../src/config/week.js';
+import { RELICS } from '../../src/config/treasury.js';
+import { themeFor } from '../../src/game/Treasury.js';
 import * as x from './expect.js';
 
 const DAY = 864e5;
@@ -50,6 +53,12 @@ const offer = (p, ...more) => ({ [`${p.title} › ${price(p)}`]: buys(p, ...more
 const yardTabs = [['Турнир', 'Кто больше сольёт'], ['Прайд', 'Собери свой прайд'], ['Друзья', 'Подарить друзьям']];
 const deckCards = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`Карточка кота ${i + 1}`, i < 9 ? [x.shows(`Уровень ${i + 1} из 15`), x.says('Красавец!')] : [x.nothing]]));
 const window_ = (name, args) => `game.app.stage.addChild(${name}(${args}))`;
+const HOARD = 'ЦАРСКИЙ КЛАД';
+const theme = themeFor(weekId());
+const step = (i) => new RegExp(`^${theme.targets[i]} \\S+ › Забрать$`).toString();
+/** Клад игрока: ход события и собранные реликвии. */
+const hoard = (n, claimed, items) => ({ extra: { cat_empire_treasury_v1: { v: 1, week: { id: weekId(), n, claimed }, items, sets: [], drops: { since: 0, date: '', count: 0 } } } });
+const relicTiles = (rule) => Object.fromEntries(RELICS.map((r) => [`Реликвия ${r.name}`, rule]));
 
 export const SCENES = [
   {
@@ -63,8 +72,26 @@ export const SCENES = [
       'Котопедия: влево': [x.picture()], 'Котопедия: вправо': [x.picture()],
       Обучение: [x.says('Сдвинь двух котиков')],
       Лавка: [x.opens(SHOP)], Пропуск: [x.opens('СОБЫТИЯ'), x.says('С пропуском')], Колесо: [x.opens('СОБЫТИЯ'), x.says('Крутить бесплатно')],
-      Двор: [x.opens(YARD), x.yard('/state')], Игры: [x.opens('HTML: Игры')],
+      Двор: [x.opens(YARD), x.yard('/state')], Клад: [x.opens(HOARD), x.shows(theme.title)], Игры: [x.opens('HTML: Игры')],
       ...deckCards
+    }
+  },
+  {
+    id: 'hoard_week', title: 'Клад: событие недели', save: hoard(theme.targets[2], [0], [0, 1]), then: ['Клад'], rules: {
+      ...cross(HOARD), 'Событие недели': [x.shows(theme.title)], Реликвии: [x.says('Собрано 2 из 12')],
+      [step(1)]: [x.gems(5), x.income2], [step(2)]: [x.says('Новая реликвия')]
+    }
+  },
+  {
+    id: 'hoard_relics', title: 'Клад: реликвии', save: hoard(0, [], [0, 1, 2, 3, 4]), then: ['Клад'], rules: {
+      ...cross(HOARD), 'Событие недели': [x.says(theme.title)], Реликвии: [x.shows('Собрано 5 из 12')], Забрать: [x.gems(40)],
+      ...relicTiles([x.says('К коллекции')])
+    }
+  },
+  {
+    id: 'hoard_relic', title: 'Клад: реликвия', save: hoard(0, [], []), then: ['Клад', 'Реликвии', 'Реликвия Лунный амулет'], rules: {
+      ...cross(HOARD), 'Событие недели': [x.says(theme.title)], Реликвии: [x.nothing], 'К коллекции': [x.says('Собрано 0 из 12')],
+      'Купить за 80': [x.gems(-80), x.says('Уже в твоей коллекции')]
     }
   },
   {

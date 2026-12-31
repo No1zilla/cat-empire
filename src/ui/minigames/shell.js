@@ -11,6 +11,7 @@ import { coinsForMinutes } from '../../game/rewards.js';
 import { CARD_BACKS } from '../../config/minigames.js';
 import { publicAsset } from '../../utils/publicAsset.js';
 import { UIUtils } from '../../utils/UIUtils.js';
+import { eventBus } from '../../utils/EventBus.js';
 
 export const catArt = (level) => publicAsset(`assets/v2/cat_${level}.webp`);
 
@@ -201,6 +202,7 @@ export function createShell(game, onClose) {
 
     track(event, props) {
       eventTracker.track(event, props);
+      if (event === 'minigame_win') eventBus.emit('MINIGAME_WIN', props);
     }
   };
   return shell;

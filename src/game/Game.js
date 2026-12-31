@@ -57,6 +57,8 @@ import { SocialModal } from '../ui/SocialModal.js';
 import { MetaRow, META_ROW_H, META_ROW_BOTTOM } from '../ui/MetaRow.js';
 import { openGames } from '../ui/minigames/lobby.js';
 import { openOffer } from '../ui/OfferModal.js';
+import { installTreasury, openTreasury } from '../ui/treasuryFx.js';
+import { treasury } from './Treasury.js';
 import { OFFERS } from '../config/shopCatalog.js';
 import { socialApi } from '../api/social.js';
 import { setBackdropWorld } from '../ui/Backdrop.js';
@@ -190,6 +192,7 @@ export class Game {
     this.economy = new Economy(this.grid);
     this.economy.getMaxLevel = () => this.maxCatLevel;
     this.economy.mintPercent = empireMeta.mint;
+    installTreasury(this);
     this.grid.raiseTo(this.economy.getSpawnLevel());
     this.economy.onUpdate = (coins, gems, ips) => {
       if (this.economy.incomeMultiplier !== this._wantedMultiplier() || this.economy.mintPercent !== empireMeta.mint) {
@@ -326,6 +329,7 @@ export class Game {
       shop: () => this.showRubyShop('meta_row'),
       pass: () => this.showEvents('pass'),
       wheel: () => this.showEvents('wheel'),
+      treasury: () => openTreasury(this),
       social: () => this.showSocial('cup'),
       games: () => openGames(this)
     });
@@ -962,6 +966,7 @@ export class Game {
 
   _applyIncomeBuffs() {
     if (!this.economy) return;
+    this.economy.bonusPercent = treasury.incomeBonus();
     this.economy.setBuffs(empireMeta.mint, this._wantedMultiplier());
     if (this.hud) this.hud.update(this.economy.coins, this.economy.gems, this.economy.incomePerSecond);
   }
