@@ -40,6 +40,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Тесты поднимают серверные ручки, им нужны библиотеки сервера.
+      - name: Install server dependencies
+        run: npm ci --prefix server
+
       # Логи шага недоступны через API без токена, поэтому хвост падения
       # выносится аннотацией — по ней сразу видно, что именно упало.
       - name: Tests
