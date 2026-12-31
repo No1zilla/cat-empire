@@ -15,7 +15,7 @@ import { eventTracker } from '../analytics/EventTracker.js';
 /** Можно ли сейчас это купить: разовое и уже действующее не продаём дважды. */
 export function productState(product, { vault = defaultVault, meta = empireMeta } = {}) {
   if (!product) return 'unknown';
-  if (product.perm && vault.has(product.perm)) return 'owned';
+  if (product.perm && vault.owns(product.perm)) return 'owned';
   if (product.pass && vault.season().premium) return 'owned';
   if (product.id === 'starter_tribute_5' && !meta.starterOpen) return 'owned';
   if (product.edict && meta.isEdictActive()) return 'owned';

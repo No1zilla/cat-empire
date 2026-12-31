@@ -52,6 +52,7 @@ import { shouldRevealMidgameChrome, shouldOfferDailyNow, shouldSkipBootMenu } fr
 import { setCatWorld } from '../utils/catVisuals.js';
 import { VK_GROUP_ID } from '../config/vkCommunity.js';
 import { vault } from './Vault.js';
+import { refreshSubscription, claimSubscriptionRubies } from './subscription.js';
 import { EventsModal } from '../ui/EventsModal.js';
 import { SocialModal } from '../ui/SocialModal.js';
 import { MetaRow, META_ROW_H, META_ROW_BOTTOM } from '../ui/MetaRow.js';
@@ -98,6 +99,7 @@ export class Game {
     if (!boot.loaded) storageService.lastLoadVerified = false;
 
     this._cloudSaveOk = shouldSaveOnBoot(progress);
+    this._progressLoaded = boot.loaded;
 
     if (progress && progress.vkId) {
       eventTracker.setUserId(progress.vkId);
@@ -118,6 +120,9 @@ export class Game {
     // Купленное навсегда нужно до первого расчёта дохода. Облако молчит дольше
     // трёх секунд — играем с локальной копией и применяем, когда ответит.
     const vaultLoad = vault.pull().catch(() => false);
+    // Подписка спрашивается рядом и старт не держит. Рубины — после сейфа: в нём день прошлой выдачи.
+    this._subscriptionReady = Promise.all([vaultLoad, refreshSubscription().catch(() => null)])
+      .then(() => this._applySubscription());
     await Promise.race([vaultLoad, new Promise((resolve) => setTimeout(resolve, 3000))]);
     // Опоздавший ответ облака только обновляет экран: сохранять во время загрузки нельзя.
     vaultLoad.then(() => {
@@ -497,6 +502,7 @@ export class Game {
       if (this._bootHooksRan) return;
       this._bootHooksRan = true;
       if (this.hud) this.hud.showMenuOverlay();
+      this._subscriptionReady.then(() => this._grantSubscriptionRubies());
       checkProgressMissions({ maxLevel: this.maxCatLevel, merges: this.economy?.totalMerges });
 
       const chromeRevealed = shouldRevealMidgameChrome({
@@ -909,11 +915,24 @@ export class Game {
     this.app.stage.addChild(modal);
   }
 
+  /** Подписка включилась: «Соединить» даром, баннер убираем. */
+  _applySubscription() {
+    if (this.autoMergeButton) this.autoMergeButton.updateLabel();
+    if (vault.subActive()) getPlatform().hideBannerAd().catch(() => {});
+  }
+
+  _grantSubscriptionRubies() {
+    // Пока настоящий прогресс не прочитан, рубины легли бы в заглушку и пропали.
+    if (!this.economy || !this._progressLoaded) return;
+    const rubies = claimSubscriptionRubies(this.economy);
+    if (rubies) UIUtils.showToast(this.app.stage, `Царская подписка: +${UIUtils.formatRubies(rubies)}`);
+  }
+
   _refreshAfterPurchase() {
     if (!this.economy) return;
+    this._applySubscription();
     this._applyIncomeBuffs();
     this._saveToLocalStorage();
-    if (this.autoMergeButton) this.autoMergeButton.updateLabel();
     if (this.metaRow) this.metaRow.refresh();
     if (this.liveOpsRow) this.liveOpsRow._tick();
     this._layoutChrome();

@@ -24,7 +24,7 @@ export const PAYMENT_RUBY_PACKS = [
   { id: 'cup_ticket', rubies: 0, votes: 15, title: 'Билет турнира' }
 ];
 
-const PHOTO_URL = 'https://no1zilla.github.io/cat-empire/assets/cats/green_eyes_gift.jpg';
+export const PHOTO_URL = 'https://no1zilla.github.io/cat-empire/assets/cats/green_eyes_gift.jpg';
 
 export function getPaymentRubyPack(itemId) {
   return PAYMENT_RUBY_PACKS.find((pack) => pack.id === String(itemId || '')) || null;

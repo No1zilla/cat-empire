@@ -37,6 +37,7 @@ import { runLeaderboardTests } from './unit/leaderboard.test.js';
 import { runShopTests } from './unit/shop.test.js';
 import { runSocialServerTests } from './unit/social_server.test.js';
 import runMinigamesTests from './unit/minigames.test.js';
+import { runSubscriptionTests } from './unit/subscription.test.js';
 
 console.log('🚀 ЗАПУСК ПОЛНОЙ ПРОГРАММНОЙ СЮИТЫ АВТО-ТЕСТОВ (ФАЗА 3)...');
 console.log('----------------------------------------------------');
@@ -82,6 +83,7 @@ async function main() {
     await runShopTests();
     await runSocialServerTests();
     await runMinigamesTests();
+    await runSubscriptionTests();
     console.log('----------------------------------------------------');
     console.log('🎉 ВСЕ ПРОГРАММНЫЕ АВТО-ТЕСТЫ УСПЕШНО ПРОЙДЕНЫ! (100% GREEN)');
   } catch (error) {

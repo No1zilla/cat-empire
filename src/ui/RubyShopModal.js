@@ -2,7 +2,7 @@
 import { Container } from 'pixi.js';
 import { Panel, row, label, button, card, centered, icon, rays, UI, CONTENT_W } from './kit.js';
 import { loadArt, SHOP_ART } from '../utils/art.js';
-import { RUBY_PACKS, OFFERS, votesWord } from '../config/shopCatalog.js';
+import { RUBY_PACKS, OFFERS, SUBSCRIPTION, votesWord } from '../config/shopCatalog.js';
 import { RUBY_SINKS } from '../config/rewards.js';
 import { UIUtils } from '../utils/UIUtils.js';
 import { eventTracker } from '../analytics/EventTracker.js';
@@ -12,9 +12,13 @@ import { buyProduct, productState, PURCHASE_MESSAGES } from '../game/purchase.js
 import { describeReward, applyReward } from '../game/rewards.js';
 import { storageService } from '../services/StorageService.js';
 import { getPlatform } from '../platform/index.js';
+import {
+  refreshSubscription, claimSubscriptionRubies, changeSubscription, SUBSCRIPTION_MESSAGES
+} from '../game/subscription.js';
 
 export const SHOP_ROW_H = 84;
 export const SHOP_ROW_GAP = 7;
+export const SUB_CARD_H = 114;
 
 export const SHOP_TABS = [
   { id: 'sets', label: 'Наборы' },
@@ -61,18 +65,98 @@ export class RubyShopModal extends Panel {
     context.game = game;
     context.changed = onClose || (() => {});
     this.refresh();
+    this._syncSubscription(game);
     loadArt(SHOP_ART); // остальные вкладки: картинки подставятся сами
     try { eventTracker.trackShopOpened(source); } catch (e) {}
   }
+
+  /** Отменить могли из настроек VK. Окно перерисовываем, только если есть что менять. */
+  _syncSubscription(game) {
+    const shown = () => {
+      const { id, pendingCancel, next } = vault.data.sub;
+      return `${vault.subActive()}|${id}|${pendingCancel}|${next}`;
+    };
+    const before = shown();
+    refreshSubscription().then(() => {
+      if (shown() !== before && !this.destroyed) this.refresh();
+      if (game) game._grantSubscriptionRubies();
+    });
+  }
+}
+
+const dayMonth = (ms) => {
+  const d = new Date(ms);
+  return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+
+async function changeWithFeedback(panel, action, ctx) {
+  if (panel._busy) return;
+  panel._busy = true;
+  try {
+    const result = await changeSubscription(action);
+    const rubies = action === 'create' && result === 'ok' ? claimSubscriptionRubies(ctx.economy) : 0;
+    panel.toast(rubies
+      ? `Подписка включена: +${UIUtils.formatRubies(rubies)}!`
+      : SUBSCRIPTION_MESSAGES[action][result]);
+    ctx.changed();
+  } finally {
+    panel._busy = false;
+    panel.refresh();
+  }
+}
+
+/** Бархатная карточка с короной: видна первой и не похожа на разовый товар. */
+function subscriptionCard(panel, ctx) {
+  const box = new Container();
+  box.addChild(card(CONTENT_W, SUB_CARD_H, { dark: true, highlight: true }));
+  const shine = rays(46, 0xffd86b, 0.35);
+  shine.position.set(50, 56);
+  const pic = icon(SUBSCRIPTION.icon, 86);
+  pic.position.set(50, 56);
+  box.addChild(shine, pic);
+
+  const x = 100;
+  const line = (text, y, options) => {
+    const node = label(text, { fit: CONTENT_W - x - 10, ...options });
+    node.position.set(x, y);
+    box.addChild(node);
+  };
+  line(SUBSCRIPTION.title, 8, { size: 19, weight: '900', fill: '#fff3c9', outline: 0x3d1a70 });
+  line(`+${UIUtils.formatRubies(SUBSCRIPTION.rubiesPerDay)} каждый день`, 35, { size: 13, weight: '900', fill: UI.sun });
+  line('«Соединить» даром · без рекламы', 53, { size: 13, fill: UI.white });
+
+  const { pendingCancel, next } = vault.data.sub;
+  let status = `на ${SUBSCRIPTION.days} дней,\nпродлевается сама`;
+  let fill = '#d9c8ff';
+  let action = 'create';
+  let caption = priceLabel(SUBSCRIPTION);
+  let color = UI.green;
+  if (vault.subActive() && pendingCancel) {
+    status = `Отменена,\nдействует до ${dayMonth(next)}`;
+    fill = UI.sun;
+    action = 'resume';
+    caption = 'Возобновить';
+  } else if (vault.subActive()) {
+    // Продления VK не присылает: прошедшую дату списания не показываем.
+    status = next > Date.now() ? `Активна,\nсписание ${dayMonth(next)}` : 'Активна,\nпродлевается сама';
+    fill = '#8dffb0';
+    action = 'cancel';
+    caption = 'Отменить';
+    color = 0x8d7cb8;
+  }
+  line(status, 77, { size: 11, fill, fit: 122 });
+  box.addChild(button(CONTENT_W - 134, SUB_CARD_H - 41, 124, 34, caption, color, () => changeWithFeedback(panel, action, ctx), { size: 15 }));
+  return box;
 }
 
 function renderShop(content, tab, panel, ctx) {
   if (!ctx.economy) return;
   let y = 0;
-  const add = (node) => {
+  let rowH = SHOP_ROW_H;
+  const add = (node, h = rowH) => {
     node.position.set(0, y);
     content.addChild(node);
-    y += SHOP_ROW_H + SHOP_ROW_GAP;
+    y += h + SHOP_ROW_GAP;
   };
 
   const offer = (product, { highlight = false, subtitle } = {}) => {
@@ -82,7 +166,7 @@ function renderShop(content, tab, panel, ctx) {
       title: product.title,
       subtitle: subtitle || product.hint,
       highlight,
-      h: SHOP_ROW_H,
+      h: rowH,
       action: {
         label: state === 'owned' ? 'Есть' : priceLabel(product),
         disabled: state !== 'ready',
@@ -93,6 +177,12 @@ function renderShop(content, tab, panel, ctx) {
 
   if (tab === 'sets') {
     const hoursLeft = 24 - new Date().getHours();
+    if (getPlatform().capabilities.subscriptions) {
+      add(subscriptionCard(panel, ctx), SUB_CARD_H);
+      // Строки под карточкой ужимаются, чтобы вкладка влезала без прокрутки.
+      const count = empireMeta.starterOpen ? 6 : 5;
+      rowH = Math.min(SHOP_ROW_H, Math.floor((panel.contentH - y + SHOP_ROW_GAP) / count) - SHOP_ROW_GAP);
+    }
     offer(OFFERS.daily, { highlight: !vault.dailyBought(), subtitle: `${OFFERS.daily.hint} · ещё ${hoursLeft} ч` });
     if (empireMeta.starterOpen) offer(OFFERS.starter, { highlight: true });
     offer(OFFERS.rescue);

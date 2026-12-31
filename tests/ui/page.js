@@ -4,9 +4,9 @@
  */
 
 /** До загрузки игры: сохранение, поддельный мост VK, поддельный сервер. */
-export function boot({ save, random, vk, adFails, buyFails, now }) {
+export function boot({ save, random, vk, adFails, buyFails, now, sub }) {
   if (window.__ui || window.top !== window) return;
-  const ui = { calls: [], server: [], vk };
+  const ui = { calls: [], server: [], vk, sub: sub || { active: false } };
   window.__ui = ui;
 
   // Одинаковые «случайности»: иначе расклад карт и колесо каждый раз новые.
@@ -37,12 +37,20 @@ export function boot({ save, random, vk, adFails, buyFails, now }) {
       VKWebAppCheckNativeAds: () => ({ result: !adFails }),
       VKWebAppShowNativeAds: () => (adFails ? null : { result: true }),
       VKWebAppShowOrderBox: () => (buyFails ? null : { success: true, order_id: ++order }),
+      // Окно подписки меняет то, что потом ответит поддельный сервер, — как уведомление VK.
+      VKWebAppShowSubscriptionBox: ({ action }) => {
+        if (buyFails) return null;
+        ui.sub = action === 'create'
+          ? { active: true, subscriptionId: '77', pendingCancel: false, nextBillTime: Math.floor(now / 1000) + 30 * 86400 }
+          : { ...ui.sub, pendingCancel: action === 'cancel' };
+        return { success: true, subscriptionId: '77' };
+      },
       VKWebAppShowInviteBox: () => ({ success: true }),
       VKWebAppGetFriends: () => ({ users: [{ id: 2 }, { id: 3 }] }),
       VKWebAppShowWallPostBox: () => ({ post_id: 1 })
     };
     const names = ['VKWebAppInit', 'VKWebAppGetConfig', 'VKWebAppGetUserInfo', 'VKWebAppStorageGet', 'VKWebAppStorageSet',
-      'VKWebAppCheckNativeAds', 'VKWebAppShowNativeAds', 'VKWebAppShowOrderBox', 'VKWebAppShowInviteBox', 'VKWebAppShare',
+      'VKWebAppCheckNativeAds', 'VKWebAppShowNativeAds', 'VKWebAppShowOrderBox', 'VKWebAppShowSubscriptionBox', 'VKWebAppShowInviteBox', 'VKWebAppShare',
       'VKWebAppShowWallPostBox', 'VKWebAppShowLeaderBoardBox', 'VKWebAppShowStoryBox', 'VKWebAppGetFriends', 'VKWebAppJoinGroup',
       'VKWebAppAllowNotifications', 'VKWebAppAddToFavorites', 'VKWebAppTapticImpactOccurred', 'VKWebAppTrackEvent',
       'VKWebAppSetViewSettings', 'VKWebAppCheckBannerAd', 'VKWebAppShowBannerAd', 'VKWebAppHideBannerAd'];
@@ -94,6 +102,7 @@ export function boot({ save, random, vk, adFails, buyFails, now }) {
       ui.server.push({ path: path.split('?')[0], body });
       return json(answer(path, body));
     }
+    if (url.includes('/api/subscription')) return json({ ok: true, ...ui.sub });
     if (url.includes('/leaderboard')) {
       return json({ leaderboard: names.map((name, i) => ({ rank: i + 1, name, maxCatLevel: 15 - i, coins: 1e6 - i, vkId: String(100 + i) })), me: null });
     }

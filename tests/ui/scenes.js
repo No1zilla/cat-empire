@@ -4,7 +4,7 @@
  * Конвейер сам находит на экране все кнопки. Если для найденной кнопки нет строки в rules, это провал
  * «не описана»: новую кнопку нельзя добавить в игру, не сказав, что она должна делать.
  */
-import { RUBY_PACKS, OFFERS, votesWord } from '../../src/config/shopCatalog.js';
+import { RUBY_PACKS, OFFERS, SUBSCRIPTION, votesWord } from '../../src/config/shopCatalog.js';
 import { RUBY_SINKS } from '../../src/config/rewards.js';
 import { CARD_BACKS, PRICES } from '../../src/config/minigames.js';
 import * as x from './expect.js';
@@ -38,6 +38,13 @@ export function player({ coins = 154000, gems = 240, max = 9, cats = [2, 2, 4, 5
 }
 
 const price = (p) => `${p.votes} ${votesWord(p.votes)}`;
+const SUB_END = Math.floor(Date.now() / 1000) + 20 * 86400;
+/** Игрок с подпиской: то же отвечает поддельный сервер. */
+const subscriber = (pendingCancel = false, save = {}) => ({
+  world: { sub: { active: true, subscriptionId: '77', pendingCancel, nextBillTime: SUB_END } },
+  save
+});
+const subBox = (action) => x.vk('VKWebAppShowSubscriptionBox', action);
 const buys = (p, ...more) => [x.vk('VKWebAppShowOrderBox', p.id), x.says(`Готово: ${p.title}`), ...(p.rubies ? [x.gems(p.rubies)] : []), ...more];
 const vaultHas = (text, test) => x.stored('cat_empire_vault_v1', test, text);
 const shopTabs = [['Наборы', 'Сделка дня'], ['Крупные', 'Царский пир'], ['Навсегда', 'Золотой трон'], ['Рубины', 'Сокровищница'], ['Обмен', 'Мешок монет']];
@@ -104,6 +111,25 @@ export const SCENES = [
     id: 'shop_owned', title: 'Лавка: всё уже куплено', open: "game.showRubyShop('qa','forever')",
     save: { vault: { perm: { x2: true, auto: true, offline: true, noads: true }, games: { date: '', free: 0, bought: 0, spent: 0, backs: ['royal'], back: '' } } },
     rules: { ...cross(SHOP), ...tabs(shopTabs, 'Навсегда'), ...Object.fromEntries(['throne', 'helper', 'night', 'noads', 'deck'].map((k) => [`${OFFERS[k].title} › Есть`, [x.nothing]])) }
+  },
+  {
+    id: 'shop_sub', title: 'Лавка: подписка действует', ...shop('sets', 'Наборы'), ...subscriber(), only: /подписка/,
+    rules: { 'Царская подписка › Отменить': [subBox('"cancel"'), x.says('Подписка отменена'), x.says('Возобновить')] }
+  },
+  {
+    id: 'shop_sub_cancelled', title: 'Лавка: подписка отменена', ...shop('sets', 'Наборы'), ...subscriber(true), only: /подписка/,
+    rules: { 'Царская подписка › Возобновить': [subBox('"resume"'), x.says('Подписка возобновлена'), x.says('Отменить')] }
+  },
+  {
+    id: 'shop_sub_forever', title: 'Лавка: подписчик покупает навсегда', ...shop('forever', 'Навсегда'), ...subscriber(), only: /Кот-помощник|Без рекламы/,
+    rules: {
+      [`${OFFERS.helper.title} › ${price(OFFERS.helper)}`]: buys(OFFERS.helper, vaultHas('помощник записан', (v) => v.perm.auto)),
+      [`${OFFERS.noads.title} › ${price(OFFERS.noads)}`]: buys(OFFERS.noads, vaultHas('реклама отключена', (v) => v.perm.noads))
+    }
+  },
+  {
+    id: 'sub_board', title: 'Поле подписчика', ...subscriber(false, { gems: 2 }), only: /Соединить/,
+    rules: { 'Кнопка «Соединить»': [x.catsLess, x.gems(0)] }
   },
   {
     id: 'pass', title: 'Царский пропуск', open: "game.showEvents('pass')", rules: {
@@ -230,6 +256,7 @@ export const SCENES = [
 
 const add = (id, rules) => Object.assign(SCENES.find((s) => s.id === id).rules, rules);
 add('shop_sets', {
+  [`${SUBSCRIPTION.title} › ${price(SUBSCRIPTION)}`]: [subBox('sub_royal_30'), x.says('Подписка включена: +15 рубинов!'), x.gems(SUBSCRIPTION.rubiesPerDay), x.says('Отменить')],
   ...offer(OFFERS.daily, vaultHas('билеты зачислены', (v) => v.games.bought >= OFFERS.daily.tickets)), ...offer(OFFERS.starter), ...offer(OFFERS.rescue, x.income2),
   ...offer(OFFERS.pass, vaultHas('пропуск включён', (v) => v.pass.premium)), ...offer(OFFERS.edict, x.income2), ...offer(OFFERS.piggy, vaultHas('копилка опустела', (v) => v.piggy.amount === 0))
 });
