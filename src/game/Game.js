@@ -1,5 +1,5 @@
 import { checkProgressMissions, completeMissions } from './missions.js';
-import { Container, Text, TextStyle } from 'pixi.js';
+import { Container, Graphics, Text, TextStyle } from 'pixi.js';
 import { CONFIG, gameContainerOffsetX } from '../config.js';
 import { BALANCE } from '../config/balance.js';
 import { Grid } from './Grid.js';
@@ -708,10 +708,9 @@ export class Game {
     // раз в секунду подвешивала кадр, особенно во время слияний.
     const style = new TextStyle({
       fontFamily: CONFIG.FONT_FAMILY || 'Fredoka, sans-serif',
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: 'bold',
-      fill: '#ffe27a',
-      stroke: { color: '#4a2408', width: 3, join: 'round' }
+      fill: '#ffe27a'
     });
     const popups = [];
     const duration = 750;
@@ -723,8 +722,8 @@ export class Game {
       for (const popup of popups) {
         if (!popup || popup.destroyed || !popup.visible) continue;
         if (p < 1) {
-          popup.y = popup.baseY - p * 24;
-          popup.alpha = 1 - p;
+          popup.y = popup.baseY - p * 14;
+          popup.alpha = p < 0.6 ? 1 : (1 - p) / 0.4;
         } else {
           popup.visible = false;
         }
@@ -744,14 +743,25 @@ export class Game {
         }
         const pos = this.grid.getSlotPosition(slotIndex);
         if (!popup || popup.destroyed) {
-          popup = new Text({ text: '', style });
-          popup.anchor.set(0.5, 0.5);
+          popup = new Container();
+          popup.eventMode = 'none';
+          popup.plate = new Graphics();
+          popup.caption = new Text({ text: '', style });
+          popup.caption.anchor.set(0.5, 0.5);
+          popup.addChild(popup.plate, popup.caption);
           popups[slotIndex] = popup;
         }
-        const label = `+${Math.pow(2, cat.level - 1)}`;
-        if (popup.text !== label) popup.text = label;
-        popup.baseY = pos.y - 2;
-        popup.position.set(pos.x + 36, popup.baseY);
+        const label = `+${UIUtils.formatNumber(Math.pow(2, cat.level - 1))}`;
+        if (popup.caption.text !== label) {
+          popup.caption.text = label;
+          const w = Math.ceil(popup.caption.width) + 10;
+          popup.plate.clear().roundRect(-w / 2, -9, w, 18, 9)
+            .fill({ color: 0x1f0f45, alpha: 0.92 })
+            .stroke({ color: 0xf0b843, width: 1.5 });
+        }
+        // Внизу своей ячейки, слева от медальона уровня: выше — это уже подушка соседнего ряда.
+        popup.baseY = pos.y + CONFIG.CELL_SIZE - 12;
+        popup.position.set(pos.x + 27, popup.baseY);
         popup.alpha = 1;
         popup.visible = true;
         // Поверх только что появившихся котов.

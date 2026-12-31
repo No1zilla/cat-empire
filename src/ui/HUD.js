@@ -62,18 +62,18 @@ export class HUD extends Container {
       return chip;
     };
 
-    // 6px поля + 6px щели: 108 + 62 + 44 + 96 + 64 = 374, всего 410
+    // 6px поля + 6px щели: 104 + 62 + 56 + 88 + 64 = 374, всего 410
     const cap1X = 6;
-    const cap1W = 108;
+    const cap1W = 104;
 
-    const cap2X = 120;
+    const cap2X = 116;
     const cap2W = 62;
 
-    const plus5X = 188;
-    const plus5W = 44;
+    const plus5X = 184;
+    const plus5W = 56;
 
-    const cap3X = 238;
-    const cap3W = 96;
+    const cap3X = 246;
+    const cap3W = 88;
 
     const menuBtnX = 340;
     const menuBtnW = 64;
@@ -133,7 +133,7 @@ export class HUD extends Container {
     });
     this.addChild(gemHit);
 
-    // Чип «+5» — это ролик за рубины. Без рекламы он ведёт в никуда, поэтому
+    // Чип «ролик → +5 рубинов». Без рекламы он ведёт в никуда, поэтому
     // просто не рисуется: пустая кнопка в шапке дороже, чем её отсутствие.
     const adsAvailable = getPlatform().capabilities.ads;
     const plus5 = adsAvailable ? createChip(plus5X, capY, plus5W, capH, gemsFill, 0xffffff, 0.4) : null;
@@ -153,10 +153,15 @@ export class HUD extends Container {
       })
     });
     plusText.anchor.set(0.5);
-    plusText.position.set(plus5W / 2 + 8, capH / 2);
-    const film = UIIcons.video(17);
-    film.position.set(3, capH / 2 - 8.5);
-    plus5.addChild(plusText, film);
+    plusText.position.set(27.5, capH / 2);
+    const film = UIIcons.video(15);
+    film.position.set(3, capH / 2 - 7.5);
+    // Без камня «+5» читается как что угодно. Светлый кружок — чтобы рубин не тонул в розовом.
+    const halo = new Graphics();
+    halo.circle(plus5W - 10, capH / 2, 8.5).fill({ color: 0xffffff, alpha: 0.92 });
+    const ruby = artSprite('icon_ruby', 16) || UIUtils.createGemIcon(6);
+    ruby.position.set(plus5W - 10, capH / 2);
+    plus5.addChild(plusText, film, halo, ruby);
     plus5.on('pointertap', (e) => {
       if (e && e.stopPropagation) e.stopPropagation();
       this.onWatchRubyAd();
@@ -179,6 +184,7 @@ export class HUD extends Container {
     this._ipsText.anchor.set(0.5, 0.5);
     this._ipsText.position.set(cap3X + cap3W / 2, capY + capH / 2);
     this.addChild(this._ipsText);
+    this._cap3W = cap3W;
 
     // 5. КНОПКА «🐾» Меню (auto-positioned)
     const menuBtnContainer = createChip(menuBtnX, capY, menuBtnW, capH, 0x8b5cf6, panelStroke);
@@ -269,6 +275,9 @@ export class HUD extends Container {
     }
     if (this._ipsText) {
       this._ipsText.text = `+${this._formatShortNumber(incomePerSecond)}/сек`;
+      // Длинное число ужимается, а не вылезает из капсулы.
+      this._ipsText.scale.set(1);
+      if (this._ipsText.width > this._cap3W - 8) this._ipsText.scale.set((this._cap3W - 8) / this._ipsText.width);
     }
   }
 }
