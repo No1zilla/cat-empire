@@ -306,8 +306,11 @@ export class Game {
       if (this.autoMergeSystem) {
         count = await this.autoMergeSystem.runAutoMerge();
       }
-      eventTracker.trackAutoMergeTriggered(vault.has('auto') ? 0 : 5, count);
-      dailyQuestsService.progress('auto_merge', 1);
+      // Без пар ничего не соединилось: ни задание, ни аналитика это не считают.
+      if (count > 0) {
+        eventTracker.trackAutoMergeTriggered(vault.has('auto') ? 0 : 5, count);
+        dailyQuestsService.progress('auto_merge', 1);
+      }
       if (this.fillAllButton) this.fillAllButton.updateLabel();
       this._saveToLocalStorage();
       return count;
