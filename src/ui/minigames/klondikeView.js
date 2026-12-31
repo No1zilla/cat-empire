@@ -6,6 +6,8 @@ import { moves, solve, winnableSeed } from '../../game/minigames/patience/solver
 import { klondikeJoker } from '../../game/minigames/patience/joker.js';
 import { vault } from '../../game/Vault.js';
 import { FREE_UNDOS, PRICES, PRIZES } from '../../config/minigames.js';
+import { cupWin } from '../../game/klondikeCup.js';
+import { cupBar, openKlondikeCup } from './klondikeCupView.js';
 
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const KEY = 'k';
@@ -29,7 +31,7 @@ export function openKlondike(shell) {
     // Решатель ищет выигрышный расклад — дать браузеру сначала показать «Тасуем…».
     setTimeout(() => {
       const seed = winnableSeed((Math.random() * 2 ** 32) >>> 0, 1);
-      session = { state: deal(seed, 1), history: [], undos: 0, won: false };
+      session = { state: deal(seed, 1), history: [], undos: 0, won: false, startedAt: Date.now() };
       save();
       shell.track('minigame_start', { game: 'klondike' });
       // Пока тасовали, игрок мог уйти назад.
@@ -61,12 +63,14 @@ export function openKlondike(shell) {
     if (score(next) === 52 && !session.won) {
       session.won = true;
       const got = shell.reward(PRIZES.klondike);
-      shell.track('minigame_win', { game: 'klondike' });
+      const points = cupWin(session.startedAt);
+      shell.track('minigame_win', { game: 'klondike', points });
       completeMissions('klondike');
       save();
       render();
-      shell.sheet('Пасьянс сошёлся!', got, [
+      shell.sheet('Пасьянс сошёлся!', `${got}. В турнир: +${points}.`, [
         ['Ещё расклад · 🎟 1', 'mg-green', newDeal],
+        ['Таблица турнира', 'mg-blue', openCup],
         ['В меню игр', '', () => shell.home()]
       ]);
       return;
@@ -74,6 +78,13 @@ export function openKlondike(shell) {
     save();
     render();
   };
+
+  // Назад из турнира — к тому же столу: openKlondike после победы сразу раздал бы новый за билет.
+  const openCup = () => openKlondikeCup(shell, {
+    running: Boolean(session && !session.won),
+    back: () => render(),
+    play: newDeal
+  });
 
   const move = (m) => {
     const next = apply(session.state, m);
@@ -207,7 +218,7 @@ export function openKlondike(shell) {
       table.append(column);
     });
 
-    shell.body.append(top, table, actions());
+    shell.body.append(cupBar(session, openCup), top, table, actions());
   }
 
   if (session?.state && !session.won) render();

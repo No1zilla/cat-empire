@@ -79,9 +79,23 @@ export function boot({ save, random, vk, adFails, buyFails, now, sub }) {
     prides: [1, 2, 3, 4, 5].map((id) => ({ id, name: `Мягкие Лапы ${id}`, members: id === 2 ? 30 : id * 4, total: 5400 * id })),
     pride: null
   };
+  // Турнир косынки: имена выдуманные.
+  const cup = {
+    week: Math.floor((now - Date.UTC(1970, 0, 4, 21)) / (7 * 864e5)), endsAt: yard.endsAt, me: { rank: 24, score: 450 }, lastWeek: { rank: 3, reward: 30 },
+    top: Array.from({ length: 20 }, (_, i) => ({ rank: i + 1, me: false, name: names[(i + 1) % 7], avatar: '', score: 5200 - i * 210 }))
+  };
+  ui.cup = cup;
   ui.yard = yard;
   ui.pride = pride;
   const answer = (path, body) => {
+    if (path.startsWith('/klondike/')) {
+      if (ui.cupOffline) return null;
+      if (path === '/klondike/state') return cup;
+      if (path === '/klondike/score') return { ok: true, score: body.score };
+      const { reward = 0, rank = 0 } = cup.lastWeek || {};
+      cup.lastWeek = null;
+      return { ok: true, reward, rank };
+    }
     if (path === '/state') return yard;
     if (path.startsWith('/empire')) return { ok: true, empire: { name: 'Мурка', level: 12, grid: Array.from({ length: 14 }, (_, i) => ({ slotIndex: i, catLevel: i + 1 })) } };
     if (path === '/pride/create' || path === '/pride/join') { yard.pride = pride; return { ok: true }; }
@@ -100,7 +114,8 @@ export function boot({ save, random, vk, adFails, buyFails, now, sub }) {
       const path = url.split('/social')[1];
       const body = options.body ? JSON.parse(options.body) : {};
       ui.server.push({ path: path.split('?')[0], body });
-      return json(answer(path, body));
+      const data = answer(path, body);
+      return data ? json(data) : new Response('', { status: 503 });
     }
     if (url.includes('/api/subscription')) return json({ ok: true, ...ui.sub });
     if (url.includes('/leaderboard')) {

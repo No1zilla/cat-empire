@@ -44,7 +44,10 @@ export const socialApi = {
   say: (phrase) => request('/chat', { phrase }),
   reminders: (enabled, extra = {}) => request('/reminders', { ...extra, enabled }),
   missions: (ids) => request('/missions', { ids }),
-  claimReward: () => request('/reward/claim', {})
+  claimReward: () => request('/reward/claim', {}),
+  cupState: () => request('/klondike/state'),
+  cupScore: (week, score) => request('/klondike/score', { week, score }),
+  cupClaim: () => request('/klondike/claim', {})
 };
 
 export default socialApi;

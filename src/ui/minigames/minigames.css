@@ -83,3 +83,50 @@
 .mg-wait { text-align: center; margin-top: 40%; font-weight: 800; }
 .mg-toast { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); z-index: 120; padding: 8px 14px; border-radius: 14px; border: 2px solid #f0b843; background: #5b34a0; color: #fff3c9; font-size: 14px; font-weight: 800; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s; }
 .mg-toast.show { opacity: 1; }
+
+/* Турнир косынки: полоска над столом. */
+.mg-cupbar { display: flex; align-items: center; gap: 8px; flex: none; padding: 5px 8px; border-radius: 14px; background: linear-gradient(#a66bf0, #6330b4); box-shadow: inset 0 0 0 2px #ffd86b, inset 0 8px 0 #fff2, 0 3px 0 #0005; cursor: pointer; }
+.mg-cupbar > div { flex: 1; min-width: 0; display: flex; flex-direction: column; text-shadow: 0 1.5px 0 #3d1a70; }
+.mg-cupbar b { font-size: 14px; font-weight: 900; color: #fff3c9; }
+.mg-cupbar small { font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mg-cupbar .mg-cupicon { width: 34px; height: 34px; }
+.mg-cupgo { background-color: #f08a1d; padding: 8px 14px; }
+.mg-cupicon { object-fit: contain; flex: none; }
+
+/* Турнир косынки: экран. */
+.mg-cup > * { flex: none; }
+.mg-cup h3 { margin: 4px 0 -2px; font-size: 17px; font-weight: 900; color: #b8500c; text-align: center; }
+.mg-cupnote { margin: 0; text-align: center; font-size: 12px; font-weight: 800; color: #8b6642; }
+.mg-cuphero { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; background: radial-gradient(90px 90px at 48px 50%, #ffe27a88, #0000), linear-gradient(#a66bf0, #5b2aa8); box-shadow: inset 0 0 0 3px #ffd86b, inset 0 12px 0 #fff2, 0 4px 0 #3d1a70; color: #fff; text-shadow: 0 1.5px 0 #3d1a70; }
+.mg-cuphero .mg-cupicon { width: 74px; height: 74px; filter: drop-shadow(0 4px 0 #0005); }
+.mg-cuphero > div { display: flex; flex-direction: column; flex: 1; text-align: center; }
+.mg-cuphero small { font-size: 13px; font-weight: 800; }
+.mg-cuphero b { font-size: 38px; line-height: 1.1; font-weight: 900; color: #ffe27a; }
+.mg-cuphero span { font-size: 13px; font-weight: 800; }
+.mg-cuprules, .mg-cupprizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.mg-cuprules div, .mg-cupprizes div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 2px solid #d9b27c; border-radius: 13px; background: linear-gradient(#fff, #ffeccb); box-shadow: 0 3px 0 #b98d55; }
+.mg-cuprules small, .mg-cupprizes small { font-size: 11px; font-weight: 800; color: #8b6642; white-space: nowrap; }
+.mg-cuprules b { font-size: 18px; font-weight: 900; color: #1f9d55; }
+.mg-cupprizes div > img { width: 36px; height: 36px; object-fit: contain; }
+.mg-cupprizes b { font-size: 14px; font-weight: 900; white-space: nowrap; }
+.mg-cupboard { display: flex; flex-direction: column; gap: 6px; }
+.mg-cuprow { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border: 2px solid #d9b27c; border-radius: 14px; background: linear-gradient(#fff, #ffeccb); box-shadow: 0 2px 0 #b98d55; font-weight: 900; font-size: 14px; }
+.mg-cuprow.me { border-color: #e8960c; background: linear-gradient(#fff3b0, #ffd257); box-shadow: 0 2px 0 #b86f00; }
+.mg-cuprow span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mg-cuprow b { color: #6b2fbf; font-variant-numeric: tabular-nums; }
+.mg-cuprank { min-width: 28px; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 13px; color: #fff; text-shadow: 0 1px 0 #0007; background: #9a7450; box-shadow: inset 0 0 0 2px #fff6; }
+.mg-cuprank.r1 { background: #e9a80c; } .mg-cuprank.r2 { background: #8d9bb4; } .mg-cuprank.r3 { background: #c4703a; }
+.mg-cupface { width: 34px; height: 34px; flex: none; border-radius: 50%; object-fit: cover; border: 2px solid #ffd86b; background: #5b34a0; }
+.mg-cupgap { margin: -2px 0; text-align: center; font-weight: 900; color: #8b6642; }
+.mg-cupclaim { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 18px; background: linear-gradient(#fff3b0, #ffd257); box-shadow: inset 0 0 0 3px #e8960c, 0 4px 0 #b86f00; }
+.mg-cupclaim > div { flex: 1; display: flex; flex-direction: column; font-weight: 900; font-size: 14px; }
+.mg-cupclaim small { font-size: 13px; }
+.mg-cupclaim .mg-cupicon { width: 48px; height: 48px; }
+.mg-cupoff { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; border: 2px solid #d9b27c; border-radius: 18px; background: linear-gradient(#fff, #ffeccb); box-shadow: 0 3px 0 #b98d55; text-align: center; }
+.mg-cupoff img { width: 74px; height: 74px; object-fit: contain; }
+.mg-cupoff b { font-size: 18px; font-weight: 900; color: #b8500c; }
+.mg-cupoff p { margin: 0; font-size: 13px; font-weight: 800; color: #8b6642; }
+.mg-cupoff .mg-btn { min-width: 160px; }
+.mg-cupfoot { position: sticky; bottom: -10px; z-index: 5; display: flex; gap: 8px; margin: auto -10px -10px; padding: 10px; border-radius: 0 0 20px 20px; background: #f8e2b8; box-shadow: inset 0 3px 0 #f6c451; }
+.mg-cupfoot .mg-btn { padding: 13px 10px; font-size: 15px; white-space: nowrap; }
+.mg-cupfoot .mg-btn:first-child { flex: 1; }

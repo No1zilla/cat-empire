@@ -30,6 +30,7 @@ const fresh = () => ({
   rescueDate: '',
   inviteDate: '',
   week: { id: 0, score: 0 },
+  klondike: { id: 0, score: 0 },
   starter: false,
   edict: 0,
   booster: 0,
@@ -64,6 +65,7 @@ function shape(raw) {
     piggy: { ...base.piggy, ...(raw.piggy || {}) },
     wheel: { ...base.wheel, ...(raw.wheel || {}) },
     week: { ...base.week, ...(raw.week || {}) },
+    klondike: { ...base.klondike, ...(raw.klondike || {}) },
     games: { ...base.games, ...(raw.games || {}) },
     days: { ...base.days, ...(raw.days || {}) },
     sub: { ...base.sub, ...(raw.sub || {}) },
@@ -72,6 +74,9 @@ function shape(raw) {
 }
 
 const union = (a, b) => [...new Set([...(a || []), ...(b || [])])].sort((x, y) => x - y);
+
+/** Очки недели: новая неделя главнее, внутри одной — больший счёт. */
+const laterScore = (a, b) => (a.id === b.id ? { id: a.id, score: Math.max(a.score, b.score) } : a.id > b.id ? a : b);
 
 export function mergeVaults(a, b) {
   const x = shape(a);
@@ -140,6 +145,7 @@ export function mergeVaults(a, b) {
     rescueDate: x.rescueDate > y.rescueDate ? x.rescueDate : y.rescueDate,
     inviteDate: x.inviteDate > y.inviteDate ? x.inviteDate : y.inviteDate,
     week,
+    klondike: laterScore(x.klondike, y.klondike),
     starter: Boolean(x.starter || y.starter),
     edict: Math.max(x.edict || 0, y.edict || 0),
     booster: Math.max(x.booster || 0, y.booster || 0),
@@ -456,6 +462,18 @@ export class VaultService {
 
   addWeekScore(points = 1, now = Date.now()) {
     this.weekScore(now).score += points;
+    this._touch();
+  }
+
+  /** Очки турнира косынки за эту неделю. */
+  klondikeScore(now = Date.now()) {
+    const id = weekId(now);
+    if (this.data.klondike.id !== id) this.data.klondike = { id, score: 0 };
+    return this.data.klondike;
+  }
+
+  addKlondikeScore(points, now = Date.now()) {
+    this.klondikeScore(now).score += points;
     this._touch();
   }
 }

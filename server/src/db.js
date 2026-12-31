@@ -136,6 +136,24 @@ async function initDB() {
     CREATE INDEX IF NOT EXISTS idx_vk_subscriptions_user ON vk_subscriptions(user_key);
   `);
 
+  // Турнир косынки: отдельно от турнира слияний.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS klondike_scores (
+      week       INTEGER NOT NULL,
+      user_key   TEXT NOT NULL,
+      score      INTEGER NOT NULL DEFAULT 0,
+      paid_at    BIGINT NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ DEFAULT NOW(),
+      PRIMARY KEY (week, user_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_klondike_scores_rank ON klondike_scores(week, score DESC);
+    CREATE TABLE IF NOT EXISTS klondike_claims (
+      week     INTEGER NOT NULL,
+      user_key TEXT NOT NULL,
+      PRIMARY KEY (week, user_key)
+    );
+  `);
+
   // Таблица аналитических событий (TASK-066)
   await pool.query(`
     CREATE TABLE IF NOT EXISTS analytics_events (
