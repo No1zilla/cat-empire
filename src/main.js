@@ -10,6 +10,8 @@ import { restoreTexts } from './utils/restoreTexts.js';
 import { attachBackdrop, paintBackdrop } from './ui/Backdrop.js';
 import { soundManager } from './audio/SoundManager.js';
 import { saveProgress, claimReferral } from './api/client.js';
+import { openGames } from './ui/minigames/lobby.js';
+import { openDurakMenu, takeDurakInvite } from './ui/minigames/durakOnline.js';
 import {
   readCssSafeArea,
   resolveViewInsets,
@@ -293,6 +295,10 @@ async function initApp() {
     window.game = game;
   }
   await withTimeout(game.init(userName, userInfo), 15000, 'game.init timeout');
+
+  // Друг прислал приглашение в дурака: сразу за стол.
+  const duelInvite = takeDurakInvite();
+  if (duelInvite) openDurakMenu(openGames(game), duelInvite);
 
   // Серверные рубины доезжают только до Telegram; в VK приглашённому начисляем
   // здесь. Сервер подтверждает приглашение один раз, так что повтора не будет.

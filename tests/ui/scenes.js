@@ -49,6 +49,32 @@ const shop = (tab, name) => ({ open: `game.showRubyShop('qa','${tab}')`, rules: 
 const offer = (p, ...more) => ({ [`${p.title} › ${price(p)}`]: buys(p, ...more) });
 const yardTabs = [['Турнир', 'Кто больше сольёт'], ['Прайд', 'Собери свой прайд'], ['Друзья', 'Подарить друзьям']];
 const deckCards = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`Карточка кота ${i + 1}`, i < 9 ? [x.shows(`Уровень ${i + 1} из 15`), x.says('Красавец!')] : [x.nothing]]));
+/** Поддельный судья дурака: отвечает тем, что нужно снимку. Имя соперника выдуманное. */
+function fakeDuel(start) {
+  const real = window.fetch;
+  const base = { ok: true, boot: 'qa', id: 'qa1', friend: false, reason: '' };
+  let now = { ...base, status: start };
+  const table = {
+    ...base, status: 'playing', version: 5, opp: { name: 'Мурзик', level: 12, count: 5, away: false },
+    you: [1, 14, 22, 8, 27, 33], table: [{ a: 3, d: 6 }, { a: 12, d: null }], trump: 3, trumpCard: 29, deckCount: 18,
+    attacking: false, taking: false, myTurn: true, moves: [{ type: 'defend', card: 14 }, { type: 'defend', card: 27 }, { type: 'take' }],
+    left: 23000, turnMs: 30000, said: { opp: { n: 2, seq: 1 }, me: null }, outcome: null
+  };
+  if (start === 'playing') now = table;
+  if (start === 'finished') now = { ...table, status: 'finished', reason: 'cards', opp: { ...table.opp, count: 3 }, you: [], table: [], deckCount: 0, trumpCard: null, moves: [], myTurn: false, said: {}, outcome: 'win' };
+  window.fetch = async (input, options = {}) => {
+    const url = String(input?.url || input);
+    if (!url.includes('/durak/')) return real(input, options);
+    const path = url.split('/durak/')[1];
+    if (path === 'quick') now = { ...base, status: 'searching' };
+    if (path === 'room') now = { ...base, status: 'waiting', code: '0123456789' };
+    if (path === 'leave') now = now.status === 'playing' ? { ...now, status: 'finished', reason: 'gave_up', outcome: 'lose', moves: [] } : { ...base, status: 'idle' };
+    if (path === 'move') now = { ...now, version: now.version + 1, taking: true, myTurn: false, moves: [] };
+    const data = path === 'claim' ? { ok: true, outcome: 'win' } : now;
+    return new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
+  };
+}
+const duelServer = (start) => `(${fakeDuel})('${start}')`;
 const window_ = (name, args) => `game.app.stage.addChild(${name}(${args}))`;
 
 export const SCENES = [
@@ -218,9 +244,38 @@ export const SCENES = [
     }
   },
   {
-    id: 'durak', title: 'Дурак', then: ['Игры', 'Дурак › Играть · билет 1'], optional: /^(Беру|Бито)$/, rules: {
+    id: 'durak', title: 'Дурак с ботом', then: ['Игры', 'Дурак › Играть · билет 1', 'С ботом › Играть'], optional: /^(Беру|Бито)$/, rules: {
       Назад: [x.opens('HTML: Игры')], [`Подсказка · руб. ${PRICES.hint}`]: [x.gems(-PRICES.hint), x.picture(0.0005)],
       [`Подсмотреть · руб. ${PRICES.peek}`]: [x.gems(-PRICES.peek), x.says('Карты видны')], Беру: [x.picture()], Бито: [x.picture()]
+    }
+  },
+  {
+    id: 'durak_menu', title: 'Дурак: с кем играть', then: ['Игры', 'Дурак › Играть · билет 1'], before: duelServer('idle'), rules: {
+      Назад: [x.opens('HTML: Игры')], 'С живым игроком › Найти': [x.says('Ищем соперника…')], 'С другом › Позвать': [x.says('Ждём друга')],
+      'С ботом › Играть': [x.says(/Твой ход|Отбивайся|Ходит бот/)]
+    }
+  },
+  {
+    id: 'durak_search', title: 'Дурак: ищем соперника', then: ['Игры', 'Дурак › Играть · билет 1', 'С живым игроком › Найти'], before: duelServer('idle'), rules: {
+      Назад: [x.hides('Ищем соперника…')], Отмена: [x.hides('Ищем соперника…'), x.shows('С ботом')]
+    }
+  },
+  {
+    id: 'durak_room', title: 'Дурак: ждём друга', then: ['Игры', 'Дурак › Играть · билет 1', 'С другом › Позвать'], before: duelServer('idle'), rules: {
+      Назад: [x.hides('Ждём друга')], Отмена: [x.hides('Ждём друга')], 'Отправить приглашение': [x.vk('VKWebAppShare', 'durak=0123456789'), x.says('Приглашение отправлено')]
+    }
+  },
+  {
+    id: 'durak_table', title: 'Дурак: стол против игрока', then: ['Игры', 'Дурак › Играть · билет 1'], before: duelServer('playing'), rules: {
+      Назад: [x.says('Сдаться?')], Беру: [x.says(/жми «Хватит»|Ходит соперник/)], Фразы: [x.says('Что сказать?')], Сдаться: [x.says('Сдаться?')]
+    }
+  },
+  {
+    id: 'durak_phrases', title: 'Дурак: готовые фразы', then: ['Игры', 'Дурак › Играть · билет 1', 'Фразы'], before: duelServer('playing'), rules: { '*': [x.hides('Что сказать?')] }
+  },
+  {
+    id: 'durak_won', title: 'Дурак: победа над игроком', then: ['Игры', 'Дурак › Играть · билет 1'], before: duelServer('finished'), rules: {
+      'Ещё партию · билет 1': [x.says('Ищем соперника…')], 'В меню игр': [x.opens('HTML: Игры')]
     }
   },
   {

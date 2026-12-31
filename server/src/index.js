@@ -18,6 +18,7 @@ import { isSignatureEnforced } from './middleware/vkAuth.js';
 import starsRouter from './routes/stars.js';
 import referralRouter from './routes/referral.js';
 import socialRouter from './routes/social.js';
+import durakRouter from './routes/durak.js';
 import pool from './db.js';
 import { createSocialRepo } from './services/socialRepo.js';
 import { sendReminders } from './services/reminders.js';
@@ -105,6 +106,8 @@ app.use('/api/telegram', starsRouter);
 app.use('/api/referral', referralRouter);
 // Турнир недели, прайды, подарки.
 app.use('/api/social', socialRouter);
+// Дурак вдвоём: сервер тасует и судит.
+app.use('/api/durak', durakRouter);
 
 app.use((req, res, next) => {
   if (!shouldProxyToPages(req)) return next();

@@ -1,14 +1,14 @@
 /** Окно «Игры»: билеты, выбор игры, рубашки карт. */
 import { createShell, el, button, cardBack, loadSession } from './shell.js';
 import { openKlondike } from './klondikeView.js';
-import { openDurak } from './durakView.js';
+import { openDurakMenu } from './durakOnline.js';
 import { vault } from '../../game/Vault.js';
 import { publicAsset } from '../../utils/publicAsset.js';
 import { CARD_BACKS, FREE_TICKETS_PER_DAY, PRIZES, TICKET_PACK } from '../../config/minigames.js';
 
 const GAMES = [
   { id: 'k', title: 'Косынка', hint: `Сложи пасьянс — монеты за ${PRIZES.klondike.coinsMin} минут дохода`, art: 'icon_cards', open: openKlondike },
-  { id: 'd', title: 'Дурак', hint: `Обыграй бота — монеты за ${PRIZES.durak.coinsMin} минут дохода`, art: 'cat_5', open: openDurak }
+  { id: 'd', title: 'Дурак', hint: `С людьми или с ботом — монеты за ${PRIZES.durak.coinsMin} минут дохода`, art: 'cat_5', open: openDurakMenu }
 ];
 
 function picture(art) {
