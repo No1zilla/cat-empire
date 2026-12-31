@@ -72,6 +72,7 @@ export class CatDeck extends Container {
     titleText.position.set(22, 6);
     titleText.visible = !compact;
     this.addChild(titleText);
+    this._title = titleText;
 
     // Кнопка перезапуска туториала "Обучение"
     const tutorialBtnStyle = new TextStyle({
@@ -130,59 +131,9 @@ export class CatDeck extends Container {
 
     const { cardW, cardH } = grid;
 
-    for (let level = 1; level <= 15; level++) {
-      const isUnlocked = level <= this.maxUnlockedLevel;
-      const catData = getCatData(level);
-      const { column, row } = catDeckCell(level, grid);
-      const x = grid.x + column * grid.unit;
-      const y = grid.y + row * (cardH + grid.gap);
-
-      const cardGroup = new Container();
-      cardGroup.position.set(x, y);
-      cardGroup.label = `Карточка кота ${level}`;
-      cardGroup.eventMode = 'static';
-      cardGroup.cursor = isUnlocked ? 'pointer' : 'default';
-      cardGroup.interactiveChildren = false;
-      cardGroup.hitArea = new Rectangle(0, 0, cardW, cardH);
-      const tapLevel = level;
-      const tapUnlocked = isUnlocked;
-      cardGroup.on('pointertap', (e) => {
-        if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
-        if (this._isMoved) return;
-        this.onCardClick(tapLevel, tapUnlocked);
-      });
-
-      const best = level === this.maxUnlockedLevel;
-      const cardBg = new Graphics();
-      cardBg.roundRect(0, 0, cardW, cardH, 11).fill(best ? 0xffd34d : isUnlocked ? 0xb9a3ff : 0x5a479c);
-      cardBg.roundRect(2, 2, cardW - 4, cardH - 4, 9).fill(isUnlocked ? 0x6a4fb8 : 0x3a2b73);
-      if (isUnlocked) cardBg.ellipse(cardW / 2, cardH - 28, 19, 6).fill({ color: catData.color, alpha: 0.9 });
-      cardGroup.addChild(cardBg);
-
-      const picSize = Math.min(cardW - 4, cardH - 28);
-      const pic = catPic(level, picSize, { locked: !isUnlocked });
-      if (pic) {
-        pic.position.set(cardW / 2, 3 + picSize / 2);
-        cardGroup.addChild(pic);
-      }
-      const caption = label(isUnlocked ? `+${UIUtils.formatNumber(catData.income)}` : `ур. ${level}`, {
-        size: 12, weight: '900', fill: isUnlocked ? '#fff3c9' : '#b9a8ee', fit: cardW - 8
-      });
-      caption.anchor.set(0.5);
-      caption.position.set(cardW / 2, cardH - 12);
-      cardGroup.addChild(caption);
-      if (isUnlocked) {
-        const lvl = label(String(level), { size: 12, weight: '900', fill: UI.white, outline: 0x2a1250 });
-        lvl.position.set(6, 2);
-        cardGroup.addChild(lvl);
-      } else {
-        const lock = icon('lock', 24);
-        lock.position.set(cardW / 2, 5 + picSize / 2);
-        cardGroup.addChild(lock);
-      }
-
-      this._cardsContainer.addChild(cardGroup);
-    }
+    this._worldIndex = getCatData(1).worldIndex;
+    this._cards = [];
+    for (let level = 1; level <= 15; level++) this._addCard(level);
 
     // 4. Стрелки — только если есть куда листать
     if (grid.minX === 0) return;
@@ -220,6 +171,61 @@ export class CatDeck extends Container {
     this.addChild(rightBtn);
 
     this.addChild(arrow(W - 40 + btnSize / 2, arrowY + btnSize / 2, 1));
+  }
+
+  _addCard(level) {
+    const grid = this._grid;
+    const { cardW, cardH } = grid;
+    const isUnlocked = level <= this.maxUnlockedLevel;
+    const catData = getCatData(level);
+    const { column, row } = catDeckCell(level, grid);
+    const x = grid.x + column * grid.unit;
+    const y = grid.y + row * (cardH + grid.gap);
+
+    const cardGroup = new Container();
+    cardGroup.position.set(x, y);
+    cardGroup.label = `Карточка кота ${level}`;
+    cardGroup.eventMode = 'static';
+    cardGroup.cursor = isUnlocked ? 'pointer' : 'default';
+    cardGroup.interactiveChildren = false;
+    cardGroup.hitArea = new Rectangle(0, 0, cardW, cardH);
+    cardGroup.on('pointertap', (e) => {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      if (this._isMoved) return;
+      this.onCardClick(level, isUnlocked);
+    });
+
+    const best = level === this.maxUnlockedLevel;
+    const cardBg = new Graphics();
+    cardBg.roundRect(0, 0, cardW, cardH, 11).fill(best ? 0xffd34d : isUnlocked ? 0xb9a3ff : 0x5a479c);
+    cardBg.roundRect(2, 2, cardW - 4, cardH - 4, 9).fill(isUnlocked ? 0x6a4fb8 : 0x3a2b73);
+    if (isUnlocked) cardBg.ellipse(cardW / 2, cardH - 28, 19, 6).fill({ color: catData.color, alpha: 0.9 });
+    cardGroup.addChild(cardBg);
+
+    const picSize = Math.min(cardW - 4, cardH - 28);
+    const pic = catPic(level, picSize, { locked: !isUnlocked });
+    if (pic) {
+      pic.position.set(cardW / 2, 3 + picSize / 2);
+      cardGroup.addChild(pic);
+    }
+    const caption = label(isUnlocked ? `+${UIUtils.formatNumber(catData.income)}` : `ур. ${level}`, {
+      size: 12, weight: '900', fill: isUnlocked ? '#fff3c9' : '#b9a8ee', fit: cardW - 8
+    });
+    caption.anchor.set(0.5);
+    caption.position.set(cardW / 2, cardH - 12);
+    cardGroup.addChild(caption);
+    if (isUnlocked) {
+      const lvl = label(String(level), { size: 12, weight: '900', fill: UI.white, outline: 0x2a1250 });
+      lvl.position.set(6, 2);
+      cardGroup.addChild(lvl);
+    } else {
+      const lock = icon('lock', 24);
+      lock.position.set(cardW / 2, 5 + picSize / 2);
+      cardGroup.addChild(lock);
+    }
+
+    this._cards[level] = cardGroup;
+    this._cardsContainer.addChild(cardGroup);
   }
 
   _setupEvents() {
@@ -338,9 +344,22 @@ export class CatDeck extends Container {
   }
 
   updateMaxLevel(newMaxLevel) {
-    this.maxUnlockedLevel = Math.max(1, Math.min(15, newMaxLevel || 1));
-    this._draw();
-    this.scrollToLevel(this.maxUnlockedLevel);
+    const prev = this.maxUnlockedLevel;
+    const next = Math.max(1, Math.min(15, newMaxLevel || 1));
+    this.maxUnlockedLevel = next;
+    // Другой мир меняет цвета всех карточек.
+    if (this._worldIndex !== getCatData(1).worldIndex) {
+      this._draw();
+    } else if (next !== prev) {
+      // Только изменившиеся: пересборка всей ленты рисовала три десятка надписей заново
+      // как раз в момент слияния, открывшего нового кота.
+      this._title.text = `Котопедия ${next}/15`;
+      for (let level = Math.min(prev, next); level <= Math.max(prev, next); level++) {
+        this._cards[level].destroy({ children: true });
+        this._addCard(level);
+      }
+    }
+    this.scrollToLevel(next);
   }
 
   destroy(options) {
