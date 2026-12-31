@@ -8,6 +8,8 @@ export const DURAK_PHRASES = [
 
 export const POLL_MS = 1200;
 /** Соперника нет столько времени — сразу предлагаем бота. */
-export const OFFER_BOT_MS = 15000;
+export const OFFER_BOT_MS = 5000;
+/** Другу нужно время открыть ссылку, а окно с ботом закрывает кнопку приглашения. */
+export const OFFER_BOT_FRIEND_MS = 15000;
 /** Приглашение друга в ссылке: …/app54702054#durak=код */
 export const INVITE_PARAM = /(?:^#|&)durak=([0-9a-f]{10})(?![0-9a-f])/;

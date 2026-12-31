@@ -7,7 +7,7 @@ import { completeMissions } from '../../game/missions.js';
 import { vault } from '../../game/Vault.js';
 import { getPlatform } from '../../platform/index.js';
 import { PRIZES } from '../../config/minigames.js';
-import { DURAK_PHRASES, INVITE_PARAM, OFFER_BOT_MS, POLL_MS } from '../../config/durakOnline.js';
+import { DURAK_PHRASES, INVITE_PARAM, OFFER_BOT_FRIEND_MS, OFFER_BOT_MS, POLL_MS } from '../../config/durakOnline.js';
 import { VK_APP_LINK } from '../../vk/VKBridge.js';
 import { publicAsset } from '../../utils/publicAsset.js';
 
@@ -251,7 +251,7 @@ async function waiting(shell, mode, first) {
     if (!alive(shell, token)) return;
     const s = Math.floor((Date.now() - started) / 1000);
     clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-    if (!offered && Date.now() - started >= OFFER_BOT_MS) offer(mode === 'room' ? 'Друг пока не пришёл' : 'Пока никого нет',
+    if (!offered && Date.now() - started >= (mode === 'room' ? OFFER_BOT_FRIEND_MS : OFFER_BOT_MS)) offer(mode === 'room' ? 'Друг пока не пришёл' : 'Пока никого нет',
       'Не будем ждать впустую: сыграй с ботом, приз тот же.');
     setTimeout(clockTick, 250);
   };
