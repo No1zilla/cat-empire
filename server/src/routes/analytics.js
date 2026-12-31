@@ -28,13 +28,24 @@ router.get('/retention', async (req, res) => {
       FROM user_sessions
     `);
 
+    // Одна сессия может закрыться несколько раз (свернул и вернулся): берём самое долгое.
+    const { rows: length } = await pool.query(`
+      SELECT ROUND(AVG(sec))::int AS sec FROM (
+        SELECT LEAST(MAX((props->>'duration_seconds')::numeric), 14400) AS sec
+        FROM analytics_events
+        WHERE event = 'session_end' AND props->>'duration_seconds' ~ '^[0-9]+$'
+          AND created_at > NOW() - INTERVAL '30 days'
+        GROUP BY session_id
+      ) s
+    `);
+
     const result = rows[0] || {};
     return res.json({
       total_users: Number(result.total_users || 0),
       d1_retention: Number(result.d1_retention || 0),
       d7_retention: Number(result.d7_retention || 0),
       d30_retention: Number(result.d30_retention || 0),
-      avg_session_length_sec: 280,
+      avg_session_length_sec: length[0]?.sec ?? null,
       avg_sessions_per_dau: Number(result.avg_sessions_per_dau || 1.0)
     });
   } catch (error) {
@@ -91,10 +102,17 @@ router.get('/monetization', async (req, res) => {
     const fillRate = totalRequested > 0 ? Number(((totalShown / totalRequested) * 100).toFixed(1)) : 0;
     const completionRate = totalShown > 0 ? Number(((totalCompleted / totalShown) * 100).toFixed(1)) : 0;
 
+    const { rows: perDay } = await pool.query(`
+      SELECT ROUND(COUNT(*) FILTER (WHERE event = 'ad_completed')::numeric
+        / NULLIF(COUNT(DISTINCT (user_id, created_at::date)), 0), 2)::float AS ads
+      FROM analytics_events
+      WHERE created_at > NOW() - INTERVAL '30 days'
+    `);
+
     return res.json({
       fill_rate_pct: fillRate,
       completion_rate_pct: completionRate,
-      ads_per_dau: 2.8,
+      ads_per_dau: perDay[0]?.ads ?? null,
       ad_stats_by_type: adStats
     });
   } catch (error) {
