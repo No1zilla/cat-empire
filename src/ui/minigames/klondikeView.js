@@ -1,7 +1,8 @@
-/** Косынка: правила и решатель из приложения solitaire, свой только вид. */
+/** Косынка одному: правила и решатель из приложения solitaire, стол — klondikeBoard. */
 import { completeMissions } from '../../game/missions.js';
-import { el, button, cardFace, cardBack, loadSession, saveSession } from './shell.js';
-import { apply, bestTarget, deal, rankOf, score, suitOf } from '../../game/minigames/patience/engine.js';
+import { el, button, loadSession, saveSession } from './shell.js';
+import { createBoard } from './klondikeBoard.js';
+import { apply, deal, score } from '../../game/minigames/patience/engine.js';
 import { moves, solve, winnableSeed } from '../../game/minigames/patience/solver.js';
 import { klondikeJoker } from '../../game/minigames/patience/joker.js';
 import { vault } from '../../game/Vault.js';
@@ -9,16 +10,22 @@ import { FREE_UNDOS, PRICES, PRIZES } from '../../config/minigames.js';
 import { cupWin } from '../../game/klondikeCup.js';
 import { cupBar, openKlondikeCup } from './klondikeCupView.js';
 
-const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const KEY = 'k';
 const HISTORY = 200;
 
-export function openKlondike(shell) {
+/**
+ * @param {{chip?: () => HTMLElement|null, back?: () => void}} [nav]
+ *   пока в очереди ждут соперника: плашка «ищем» над столом и куда ведёт «‹».
+ */
+export function openKlondike(shell, { chip = () => null, back = () => shell.home() } = {}) {
   let session = loadSession(KEY);
   let hint = null;
-  let ignoreClick = false;
+  let board = null;
+  let cup = null;
+  let bar = null;
 
   const save = () => saveSession(KEY, session);
+  const screen = () => shell.screen('Косынка', { cls: 'mg-klondike', up: back });
 
   const newDeal = () => {
     if (!vault.useTicket()) {
@@ -26,16 +33,17 @@ export function openKlondike(shell) {
         [['Понятно', 'mg-green', () => shell.home()]]);
       return;
     }
-    shell.screen('Косынка');
+    screen();
     shell.body.append(el('p', 'mg-wait', 'Тасуем…'));
     // Решатель ищет выигрышный расклад — дать браузеру сначала показать «Тасуем…».
     setTimeout(() => {
       const seed = winnableSeed((Math.random() * 2 ** 32) >>> 0, 1);
       session = { state: deal(seed, 1), history: [], undos: 0, won: false, startedAt: Date.now() };
+      hint = null;
       save();
       shell.track('minigame_start', { game: 'klondike' });
       // Пока тасовали, игрок мог уйти назад.
-      if (shell.open && shell.body.querySelector('.mg-wait')) render();
+      if (shell.open && shell.body.querySelector('.mg-wait')) mount();
     }, 30);
   };
 
@@ -53,6 +61,34 @@ export function openKlondike(shell) {
     return s;
   };
 
+  /** Плашка турнира и кнопки меняются вместе со счётом, стол остаётся тем же. */
+  const refresh = () => {
+    const nextCup = cupBar(session, openCup);
+    const nextBar = actions();
+    cup.replaceWith(nextCup);
+    bar.replaceWith(nextBar);
+    cup = nextCup;
+    bar = nextBar;
+  };
+
+  const win = async () => {
+    session.won = true;
+    const got = shell.reward(PRIZES.klondike);
+    const points = cupWin(session.startedAt);
+    shell.track('minigame_win', { game: 'klondike', points });
+    completeMissions('klondike');
+    save();
+    refresh();
+    const table = board;
+    await table.cascade();
+    if (!shell.open || !table.root.isConnected) return;
+    shell.sheet('Пасьянс сошёлся!', `${got}. В турнир: +${points}.`, [
+      ['Ещё расклад · 🎟 1', 'mg-green', newDeal],
+      ['Таблица турнира', 'mg-blue', openCup],
+      ['В меню игр', '', () => shell.home()]
+    ]);
+  };
+
   const commit = (moved) => {
     const next = finishUp(moved);
     session.history.push(session.state);
@@ -60,29 +96,19 @@ export function openKlondike(shell) {
     session.state = next;
     hint = null;
     shell.haptic('light');
+    board.render(next);
     if (score(next) === 52 && !session.won) {
-      session.won = true;
-      const got = shell.reward(PRIZES.klondike);
-      const points = cupWin(session.startedAt);
-      shell.track('minigame_win', { game: 'klondike', points });
-      completeMissions('klondike');
-      save();
-      render();
-      shell.sheet('Пасьянс сошёлся!', `${got}. В турнир: +${points}.`, [
-        ['Ещё расклад · 🎟 1', 'mg-green', newDeal],
-        ['Таблица турнира', 'mg-blue', openCup],
-        ['В меню игр', '', () => shell.home()]
-      ]);
+      win();
       return;
     }
     save();
-    render();
+    refresh();
   };
 
   // Назад из турнира — к тому же столу: openKlondike после победы сразу раздал бы новый за билет.
   const openCup = () => openKlondikeCup(shell, {
     running: Boolean(session && !session.won),
-    back: () => render(),
+    back: () => mount(),
     play: newDeal
   });
 
@@ -92,65 +118,10 @@ export function openKlondike(shell) {
     return Boolean(next);
   };
 
-  const tap = (from, n) => {
-    if (from === 'd') return move({ from });
-    const to = bestTarget(session.state, from, n);
-    if (to) move({ from, to, n });
-    else shell.toast('Этой карте пока некуда');
-  };
-
-  /** Тянуть можно стопку целиком; короткое касание — обычный тап. */
-  const drag = (node, from, n) => {
-    node.addEventListener('pointerdown', (down) => {
-      const stack = from[0] === 't'
-        ? [...node.parentElement.querySelectorAll('.mg-card')].slice(-n)
-        : [node];
-      let moved = false;
-      const onMove = (e) => {
-        const dx = e.clientX - down.clientX;
-        const dy = e.clientY - down.clientY;
-        if (!moved && Math.hypot(dx, dy) < 8) return;
-        moved = true;
-        stack.forEach((c) => { c.classList.add('mg-drag'); c.style.transform = `translate(${dx}px, ${dy}px)`; });
-      };
-      const onUp = (e) => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onUp);
-        if (!moved) return;
-        ignoreClick = true;
-        setTimeout(() => { ignoreClick = false; }, 0);
-        const under = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.dataset?.to);
-        if (!under || !move({ from, to: under.dataset.to, n })) render();
-      };
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      window.addEventListener('pointercancel', onUp);
-    });
-  };
-
-  const face = (card, from, n = 1) => {
-    const node = cardFace(RANKS[rankOf(card)], suitOf(card));
-    if (from) {
-      node.addEventListener('click', (e) => { e.stopPropagation(); if (!ignoreClick) tap(from, n); });
-      drag(node, from, n);
-      if (hint?.from === from && (hint.n || 1) === n) node.classList.add('mg-hint');
-    }
-    return node;
-  };
-
-  const pile = (to, content, extra = '') => {
-    const node = el('div', `mg-slot ${extra}`);
-    if (to) node.dataset.to = to;
-    if (to && hint?.to === to) node.classList.add('mg-hint');
-    if (content) node.append(content);
-    return node;
-  };
-
   const actions = () => {
-    const bar = el('div', 'mg-actions');
+    const box = el('div', 'mg-actions');
     const free = Math.max(0, FREE_UNDOS - session.undos);
-    bar.append(
+    box.append(
       button(free ? `Ход назад (${free})` : `Назад · 💎 ${PRICES.undo}`, 'mg-blue', () => {
         if (!session.history.length || session.won) return;
         if (session.undos >= FREE_UNDOS && !shell.spend(PRICES.undo, 'klondike_undo')) return;
@@ -158,7 +129,8 @@ export function openKlondike(shell) {
         session.state = session.history.pop();
         hint = null;
         save();
-        render();
+        board.render(session.state);
+        refresh();
       }),
       button(`Подсказка · 💎 ${PRICES.hint}`, 'mg-pink', () => {
         if (session.won || hint) return;
@@ -166,7 +138,7 @@ export function openKlondike(shell) {
         if (!next) return shell.toast('Ходов не осталось');
         if (!shell.spend(PRICES.hint, 'klondike_hint')) return;
         hint = next;
-        render();
+        board.hint(hint);
       }),
       button(`Джокер · 💎 ${PRICES.joker}`, 'mg-pink', () => {
         if (session.won) return;
@@ -181,46 +153,20 @@ export function openKlondike(shell) {
         ]);
       })
     );
-    return bar;
+    return box;
   };
 
-  function render() {
-    const s = session.state;
-    shell.screen('Косынка', { cls: 'mg-klondike' });
-    const top = el('div', 'mg-row');
-    for (let i = 0; i < 4; i++) {
-      const card = s.f[i].at(-1);
-      top.append(pile('f', card === undefined ? el('span', 'mg-ghost', 'A') : face(card, `f${i}`)));
-    }
-    top.append(el('div', 'mg-slot mg-empty'));
-    const waste = s.waste.at(-1);
-    top.append(pile('', waste === undefined ? null : face(waste, 'w')));
-    const stock = pile('', s.stock.length ? cardBack() : el('span', 'mg-ghost', s.waste.length ? '↻' : ''));
-    stock.addEventListener('click', () => tap('d'));
-    if (s.stock.length) stock.append(el('small', 'mg-count', String(s.stock.length)));
-    if (hint?.from === 'd') stock.classList.add('mg-hint');
-    top.append(stock);
-
-    const table = el('div', 'mg-row mg-table');
-    s.t.forEach((col, i) => {
-      const column = el('div', 'mg-pilecol');
-      column.dataset.to = `t${i}`;
-      if (hint?.to === `t${i}`) column.classList.add('mg-hint');
-      col.down.forEach(() => column.append(cardBack()));
-      col.up.forEach((card, k) => {
-        const node = face(card, `t${i}`, col.up.length - k);
-        node.dataset.to = `t${i}`;
-        column.append(node);
-      });
-      // Длинная колонка сжимается, чтобы не уезжать под кнопки.
-      const count = col.down.length + col.up.length;
-      if (count > 11) column.classList.add('mg-tight');
-      table.append(column);
-    });
-
-    shell.body.append(cupBar(session, openCup), top, table, actions());
+  function mount() {
+    screen();
+    board = createBoard(move, () => shell.toast('Этой карте пока некуда'));
+    cup = cupBar(session, openCup);
+    bar = actions();
+    const searching = chip();
+    shell.body.append(...(searching ? [searching] : []), cup, board.root, bar);
+    board.start(session.state);
+    if (hint) board.hint(hint);
   }
 
-  if (session?.state && !session.won) render();
+  if (session?.state && !session.won) mount();
   else newDeal();
 }

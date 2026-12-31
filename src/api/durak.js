@@ -1,10 +1,10 @@
 /**
- * Запросы дурака вдвоём. Отдельно от apiRequest: тот при неудаче повторяет запрос
+ * Запросы игр вдвоём (дурак и гонка косынки). Отдельно от apiRequest: тот при неудаче повторяет запрос
  * без подписи, а ход и приз повторять нельзя. null — сервера не слышно.
  */
 import { resolveApiBase, getVkSignHeader, getTelegramInitData } from './client.js';
 
-export async function durakRequest(path, body) {
+async function tableRequest(game, path, body) {
   const headers = {};
   const initData = getTelegramInitData();
   if (initData) headers['x-telegram-init-data'] = initData;
@@ -14,7 +14,7 @@ export async function durakRequest(path, body) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
   try {
-    const res = await fetch(`${resolveApiBase()}/durak/${path}`, {
+    const res = await fetch(`${resolveApiBase()}/${game}/${path}`, {
       method: body ? 'POST' : 'GET',
       headers,
       body: body && JSON.stringify(body),
@@ -30,3 +30,6 @@ export async function durakRequest(path, body) {
     clearTimeout(timer);
   }
 }
+
+export const durakRequest = (path, body) => tableRequest('durak', path, body);
+export const klondikeRequest = (path, body) => tableRequest('klondike', path, body);
