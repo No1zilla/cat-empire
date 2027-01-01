@@ -5,7 +5,7 @@ import * as client from '../../src/game/minigames/durak.js';
 import * as server from '../../server/src/game/durak.js';
 import { mulberry32 } from '../../src/game/minigames/patience/rng.js';
 import { DURAK_PHRASES, INVITE_PARAM } from '../../src/config/durakOnline.js';
-import { createDurakService, AWAY_MS, PHRASE_COUNT, QUEUE_MS, READY_MS, TURN_MS } from '../../server/src/services/durakService.js';
+import { createDurakService, AWAY_MS, MIN_MOVES, PHRASE_COUNT, QUEUE_MS, READY_MS, TURN_MS } from '../../server/src/services/durakService.js';
 import { cleanName } from '../../server/src/services/durakProfile.js';
 
 // Другие тесты подменяют global.fetch: берём настоящий, пока его не тронули.
@@ -173,6 +173,25 @@ function clocksAndExits() {
   assert.strictEqual(t.service.quick('b', bob).status, 'searching');
 }
 
+/** Ранняя сдача соперника приза не даёт, сдача после игры — даёт. */
+function earlyExits() {
+  let t = seated(6);
+  t.service.leave('a', { id: t.id });
+  assert.strictEqual(t.service.claim('b', { id: t.id }).hollow, true);
+
+  t = seated(6);
+  const made = { a: 0, b: 0 };
+  while (made.a < MIN_MOVES) {
+    const key = mover(t);
+    const view = t.service.state(key);
+    assert.strictEqual(view.status, 'playing');
+    assert.ok(!t.service.move(key, { id: t.id, version: view.version, move: view.moves[0] }).refused);
+    made[key] += 1;
+  }
+  t.service.leave('a', { id: t.id });
+  assert.strictEqual(t.service.claim('b', { id: t.id }).hollow, false);
+}
+
 function friends() {
   const t = table();
   const { code, status } = t.service.host('a', ann);
@@ -246,6 +265,7 @@ export default async function runDurakOnlineTests() {
   sameRules();
   wholeMatch();
   clocksAndExits();
+  earlyExits();
   friends();
   phrases();
   await guarded();

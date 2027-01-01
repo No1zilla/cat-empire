@@ -449,7 +449,10 @@ function table(shell, first) {
     const mine = view;
     if (mine.outcome !== 'lose') {
       const res = await call('claim', { id: mine.id });
-      if (res?.ok) {
+      if (res?.ok && res.hollow) {
+        if (paid?.id === mine.id && !paid.done) refund(shell, paid);
+        text = `${text} Партия почти не началась: приза нет, билет вернули.`;
+      } else if (res?.ok) {
         // Приз начисляется, даже если игрок уже ушёл с экрана.
         text = `${text} ${shell.reward(res.outcome === 'win' ? PRIZES.durak : PRIZES.durakDraw)}`;
         if (res.outcome === 'win') {

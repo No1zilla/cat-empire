@@ -23,6 +23,8 @@ export const MAX_STRIKES = 2;
 export const PHRASE_PAUSE_MS = 2000;
 /** Фразы лежат на клиенте, сюда приходит только номер. */
 export const PHRASE_COUNT = 10;
+/** Столько своих ходов должен сделать выбывший, чтобы победа над ним стоила приза. */
+export const MIN_MOVES = 8;
 
 const live = (match) => match.status === 'pending' || match.status === 'playing';
 
@@ -118,6 +120,11 @@ export function createDurakService({ rnd = () => crypto.randomInt(2 ** 30) / 2 *
     }
   }
 
+  /** Соперник бросил партию, толком не играя: иначе приз набивают вторым аккаунтом. */
+  function hollow(match) {
+    return ['gave_up', 'left', 'timeout'].includes(match.reason) && match.moves[1 - match.winner] < MIN_MOVES;
+  }
+
   function view(match, seat, at) {
     const { game } = match;
     const other = 1 - seat;
@@ -178,7 +185,7 @@ export function createDurakService({ rnd = () => crypto.randomInt(2 ** 30) / 2 *
       keys, profiles, code, lastSeen,
       status: 'pending', reason: '', winner: null, version: 0,
       game: deal(rnd), createdAt: at, endedAt: 0, deadline: 0,
-      seen: [false, false], strikes: [0, 0], claimed: [false, false], phrases: [null, null], said: 0
+      seen: [false, false], strikes: [0, 0], moves: [0, 0], claimed: [false, false], phrases: [null, null], said: 0
     };
     matches.set(match.id, match);
     keys.forEach((key) => players.set(key, { type: 'match', id: match.id }));
@@ -260,6 +267,7 @@ export function createDurakService({ rnd = () => crypto.randomInt(2 ** 30) / 2 *
       if (match.status === 'playing' && version === match.version && turn(match.game) === seat && move
         && play(match, { type: move.type, card: move.card }, at)) {
         match.strikes[seat] = 0;
+        match.moves[seat] += 1;
         return seatView(key, at);
       }
       return { ...seatView(key, at), refused: true };
@@ -305,7 +313,7 @@ export function createDurakService({ rnd = () => crypto.randomInt(2 ** 30) / 2 *
       if (match.winner !== seat && match.winner !== 'draw') return { ok: false, reason: 'no_prize' };
       if (match.claimed[seat]) return { ok: false, reason: 'claimed' };
       match.claimed[seat] = true;
-      return { ok: true, outcome: match.winner === 'draw' ? 'draw' : 'win' };
+      return { ok: true, outcome: match.winner === 'draw' ? 'draw' : 'win', hollow: hollow(match) };
     }
   };
 }
